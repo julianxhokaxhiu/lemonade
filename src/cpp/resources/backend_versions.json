@@ -668,10 +668,28 @@
     "rocm-stable": "v0.4.8"
   },
   "strata": {
-    "cuda": "v0.2.13",
-    "rocm": "v0.2.13",
-    "sycl": "v0.2.13",
-    "metal": "v0.2.13"
+    "cuda": "v0.2.34",
+    "rocm": "v0.2.34",
+    "sycl": "v0.2.34",
+    "metal": "v0.2.34",
+    "hy4": {
+      "cuda": "v0.2.34",
+      "rocm": "v0.2.34",
+      "sycl": "v0.2.34",
+      "metal": "v0.2.34"
+    },
+    "inkling": {
+      "cuda": "v0.2.34",
+      "rocm": "v0.2.34",
+      "sycl": "v0.2.34",
+      "metal": "v0.2.34"
+    },
+    "ling32": {
+      "cuda": "v0.2.34",
+      "rocm": "v0.2.34",
+      "sycl": "v0.2.34",
+      "metal": "v0.2.34"
+    }
   },
   "kokoro": {
     "cpu": "b21",
