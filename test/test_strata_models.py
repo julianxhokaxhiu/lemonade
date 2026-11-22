@@ -1,10 +1,11 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -17,9 +18,13 @@ SPEC.loader.exec_module(bridge)
 class StrataModelsTest(unittest.TestCase):
     def test_preparation(self):
         setup = SimpleNamespace(
-            FAMILIES={"qwen": {}},
-            OWN_PATH_FAMILIES={"qwen36": {"arch": "qwen35moe"}},
-            get_llama_cpp=lambda: Path("llama.cpp"),
+            FAMILIES={"qwen": {"name": "qwen3.8-flash-next"}},
+            OWN_PATH_FAMILIES={
+                "qwen36": {"arch": "qwen35moe"},
+                "ornith": {"arch": "qwen35moe"},
+            },
+            MODELS={"Q2_0": {}},
+            get_llama_cpp=lambda: None,
             ram_gb=lambda: 64,
             kv_streaming_wanted=lambda *_: True,
             model_shards=lambda *_: 2,
@@ -45,14 +50,28 @@ class StrataModelsTest(unittest.TestCase):
             }
             for family, model, tool in (
                 ("qwen36", "Q8_0", "tools/strata_tokenizer.py"),
+                ("qwen36", "UD-IQ1_M", "tools/strata_tokenizer.py"),
+                ("ornith", "Q4_K_M", "tools/strata_tokenizer.py"),
                 ("qwen", "Q2_0", "tools/iq_pack.py"),
             ):
-                with self.subTest(family=family), patch.object(
+                with self.subTest(family=family, model=model), patch.object(
                     bridge, "run_tool"
                 ) as run, patch.object(
                     bridge, "prepare_mtp", return_value=root / "mtp" / "rt"
                 ), patch.object(
                     bridge, "ple_shard", return_value=root / "model.gguf"
+                ), patch.dict(
+                    sys.modules,
+                    {
+                        "strata_control": SimpleNamespace(
+                            drafting=SimpleNamespace(
+                                hardware_for=lambda _: ("hip", ["gfx1201"]),
+                                choice_of=lambda *_, **__: "mtp",
+                                blocked_by=lambda *_, **__: False,
+                            ),
+                            drafting_fetch=SimpleNamespace(),
+                        )
+                    },
                 ):
                     request["selection"] = {
                         "family": family,
@@ -61,6 +80,11 @@ class StrataModelsTest(unittest.TestCase):
                     }
                     bridge.prepare(setup, root, request)
                     config = json.loads(Path(request["config"]).read_text())
+                    if family == "qwen":
+                        self.assertEqual(
+                            config["model_name"], "qwen3.8-flash-next-q2_0"
+                        )
+                        self.assertEqual(config["aliases"], [request["name"]])
                     self.assertEqual(run.call_args.args[1], tool)
                     args = config["args"]
                     self.assertEqual(args[args.index("--max-context") + 1], "262144")
@@ -69,8 +93,340 @@ class StrataModelsTest(unittest.TestCase):
                     self.assertEqual(config["backend"], "hip")
                     self.assertEqual(
                         args[args.index("--mtp") + 1],
-                        "2" if family == "qwen36" else str(root / "mtp" / "rt"),
+                        (
+                            "2"
+                            if family in ("qwen36", "ornith")
+                            else str(root / "mtp" / "rt")
+                        ),
                     )
+                    apu = {"available": True, "integrated": True}
+                    discrete = {"available": True, "integrated": False}
+                    for gpus, user_args, mapped in (
+                        ([apu], [], True),
+                        ([discrete], [], False),
+                        ([apu, discrete], [], False),
+                        ([discrete, apu], [], False),
+                        ([{"available": False, "integrated": True}], [], False),
+                        ([{"available": True}], [], False),
+                        ([apu], ["--shared-expert-arena", "arena.bin"], False),
+                        ([apu], ["--resident-experts"], False),
+                        ([apu], ["--resident-budget-gib=8"], False),
+                    ):
+                        with self.subTest(gpus=gpus, user_args=user_args):
+                            request["amd_gpu"] = gpus
+                            request["args"] = ["--chunk", "512", *user_args]
+                            bridge.prepare(setup, root, request)
+                            config = json.loads(Path(request["config"]).read_text())
+                            self.assertEqual(
+                                "--mmap-experts" in config["args"],
+                                mapped and family == "qwen",
+                            )
+                            self.assertEqual(
+                                config["user_args"],
+                                [
+                                    "--chunk",
+                                    "512",
+                                    *[
+                                        part
+                                        for arg in user_args
+                                        for part in arg.split("=", 1)
+                                    ],
+                                ],
+                            )
+                    request.pop("amd_gpu")
+                    request["args"] = ["--chunk", "512"]
+
+    def test_additional_expert_pack_preparation(self):
+        """Prepare supported quants that are absent from Strata's menu."""
+        registry = json.loads(
+            (ROOT / "src" / "cpp" / "resources" / "server_models.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        for name in (
+            "Swift-1.5-IQ3_S_G8-Strata",
+            "Qwen3.8-Flash-Next-Gyro-L-Strata",
+        ):
+            selection = registry[name]["strata"]
+            family, model = selection["family"], selection["model"]
+            setup = SimpleNamespace(
+                FAMILIES={
+                    family: {
+                        "name": f"qwen3.8-flash-next-{family}",
+                        "shards": 1 if family == "gyro" else 2,
+                    }
+                },
+                OWN_PATH_FAMILIES={},
+                MODELS={},
+                ram_gb=lambda: 128,
+            )
+            setup.model_shards = lambda definition, quant, models=setup.MODELS: models[
+                quant
+            ].get("shards", definition["shards"])
+            setup.kv_streaming_wanted = (
+                lambda quant, _context, _kv, ram, models=setup.MODELS: ram
+                >= models[quant]["ram_gb"] + 4
+                and ram >= models[quant]["arena_gb"] + 16
+            )
+            with self.subTest(model=model), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                request = {
+                    "selection": selection,
+                    "backend": "rocm",
+                    "context": 65536,
+                    "parallel": 1,
+                    "drafting": "off",
+                    "paths": {
+                        "main": str(root / "model.gguf"),
+                        "shard_2": str(root / "model-2.gguf"),
+                    },
+                    "output": temp,
+                    "cache": str(root / "pack"),
+                    "executable": str(root / "strata"),
+                    "name": name,
+                    "args": [],
+                    "config": str(root / "config.json"),
+                }
+                with patch.object(bridge, "run_tool") as run, patch.object(
+                    bridge, "ple_shard", return_value=root / "model.gguf"
+                ) as ple, patch.dict(
+                    sys.modules,
+                    {
+                        "strata_control": SimpleNamespace(
+                            drafting=SimpleNamespace(
+                                hardware_for=lambda _: ("hip", ["gfx1201"]),
+                                choice_of=lambda *_, **__: "off",
+                                blocked_by=lambda *_, **__: False,
+                            ),
+                            drafting_fetch=SimpleNamespace(),
+                        )
+                    },
+                ):
+                    bridge.prepare(setup, root, request)
+                    config = json.loads(
+                        Path(request["config"]).read_text(encoding="utf-8")
+                    )
+                    self.assertEqual(
+                        config["model_name"],
+                        f"qwen3.8-flash-next-{family}-{model.lower()}",
+                    )
+                    self.assertEqual(config["aliases"], [name])
+                    self.assertIn("--kv-resident", config["args"])
+                    self.assertNotIn("--mtp", config["args"])
+                    self.assertEqual(run.call_args.args[1], "tools/iq_pack.py")
+                    self.assertEqual(
+                        len(ple.call_args.args[1]), 1 if family == "gyro" else 2
+                    )
+                    del setup.MODELS[model]
+                    del request["selection"]["preparation"]
+                    with self.assertRaisesRegex(
+                        ValueError, "No Strata preparation sizing"
+                    ):
+                        bridge.prepare(setup, root, request)
+
+    def test_shape_preparation(self):
+        setup = SimpleNamespace(
+            FAMILIES={},
+            OWN_PATH_FAMILIES={},
+            hy4_tokenizer_dir=Mock(side_effect=lambda _, out, __: out),
+        )
+        tokenizer = SimpleNamespace(convert_files=Mock())
+        with tempfile.TemporaryDirectory() as temp, patch.dict(
+            sys.modules, {"inkling_tokenizer": tokenizer}
+        ):
+            root = Path(temp)
+            for family, arch, model_format in (
+                ("hy4", "hy4flash", "ready"),
+                ("inkling", "inkling2_loop", "ready"),
+                ("inkling", "inkling2_loop", "gguf"),
+            ):
+                with self.subTest(family=family, model_format=model_format):
+                    request = {
+                        "selection": {
+                            "family": family,
+                            "model": (
+                                "UD-Q4_K_XL" if model_format == "gguf" else "SQ-10"
+                            ),
+                            "format": model_format,
+                            "backends": ["rocm"],
+                        },
+                        "backend": "rocm",
+                        "context": 32768,
+                        "parallel": 1 if family == "hy4" else 64,
+                        "drafting": "off",
+                        "paths": {
+                            key: str(root / key)
+                            for key in (
+                                "main",
+                                "engram",
+                                "vision",
+                                "tokenizer",
+                                "chat_template",
+                                "dflash2",
+                            )
+                        },
+                        "output": temp,
+                        "cache": str(root / family),
+                        "executable": str(root / f"strata-{family}"),
+                        "name": "model",
+                        "args": ["--chunk", "512"],
+                        "config": str(root / "config.json"),
+                    }
+                    bridge.prepare(setup, root, request)
+                    cfg = json.loads(Path(request["config"]).read_text())
+                    self.assertEqual(cfg["arch"], arch)
+                    self.assertEqual(cfg["parallel"], request["parallel"])
+                    self.assertEqual(cfg["drafting"], "off")
+                    self.assertIn("--vision", cfg["args"])
+                    self.assertNotIn("--mtp", cfg["args"])
+                    self.assertNotIn("--spec", cfg["args"])
+                    self.assertNotIn("--dspark", cfg["args"])
+                    if family == "inkling":
+                        self.assertEqual(
+                            cfg["env"]["STRATA_INK_DFLASH2"],
+                            request["paths"]["dflash2"],
+                        )
+                    self.assertNotIn("--expert-profile", cfg["args"])
+                    self.assertEqual("--engram" in cfg["args"], family == "hy4")
+                    self.assertEqual(
+                        cfg["args"][cfg["args"].index("--draft") + 1], "off"
+                    )
+                    request["drafting"] = "auto"
+                    request["offline"] = False
+                    with patch.object(bridge, "prepare_inkling_drafting") as probe:
+                        bridge.prepare(setup, root, request)
+                    self.assertEqual(probe.call_count, int(family == "inkling"))
+                    if family == "inkling":
+                        self.assertEqual(
+                            probe.call_args.args[0]["user_args"], ["--chunk", "512"]
+                        )
+                        self.assertEqual(
+                            probe.call_args.args[1:], (root / family, False)
+                        )
+                    cfg = json.loads(Path(request["config"]).read_text())
+                    self.assertNotIn("--draft", cfg["args"])
+                    self.assertNotIn("--dspark", cfg["args"])
+            self.assertEqual(tokenizer.convert_files.call_count, 4)
+            self.assertEqual(setup.hy4_tokenizer_dir.call_count, 2)
+
+    def test_inkling_drafting_probe_cache(self):
+        def measure(cfg, *_args, **_kwargs):
+            cfg["drafting_probe"] = {"key": cfg["args"][-1], "decision": "on"}
+
+        probe = SimpleNamespace(
+            probe_run_config=Mock(side_effect=measure),
+            note=lambda _: "Drafting measurement complete",
+        )
+        kind = SimpleNamespace(
+            needs_drafting_probe=lambda cfg: cfg.get("drafting_probe", {}).get("key")
+            != cfg["args"][-1],
+            engine_args=lambda cfg, *_args, **_kwargs: cfg["args"],
+        )
+        env = Mock(return_value={"HF_HUB_OFFLINE": "1"})
+        atomic = SimpleNamespace(
+            write_text=lambda path, text: path.write_text(text, encoding="utf-8")
+        )
+        with tempfile.TemporaryDirectory() as temp, patch.dict(
+            sys.modules,
+            {
+                "serve": SimpleNamespace(inkling_kind=kind),
+                "serve.server": SimpleNamespace(child_env=env),
+                "strata_control": SimpleNamespace(atomic=atomic, inkling_probe=probe),
+            },
+        ):
+            cache = Path(temp)
+            for context, calls in (("32768", 1), ("32768", 1), ("65536", 2)):
+                cfg = {"exe": "engine", "cwd": temp, "args": ["--max-context", context]}
+                bridge.prepare_inkling_drafting(cfg, cache, True)
+                self.assertEqual(probe.probe_run_config.call_count, calls)
+                self.assertEqual(cfg["drafting_probe"]["key"], context)
+                self.assertEqual(
+                    json.loads((cache / "drafting.json").read_text()),
+                    cfg["drafting_probe"],
+                )
+            self.assertTrue(env.call_args.kwargs["offline"])
+            self.assertEqual(
+                probe.probe_run_config.call_args.kwargs["env"],
+                {"HF_HUB_OFFLINE": "1"},
+            )
+
+    def test_dflash_preparation_and_offline_reuse(self):
+        drafting = SimpleNamespace(
+            hardware_for=lambda _: ("cuda", ["sm_89"]),
+            choice_of=lambda *_, **__: "dflash2",
+            blocked_by=Mock(return_value=False),
+            data_dir_of=lambda _: Path("cache"),
+            drafter_ready=Mock(return_value=True),
+            provide_vocab=Mock(return_value=Path("draft_vocab.bin")),
+        )
+        fetch = SimpleNamespace(ensure_for=Mock(return_value=Path("draft.pack")))
+        with patch.dict(
+            sys.modules,
+            {
+                "strata_control": SimpleNamespace(
+                    drafting=drafting, drafting_fetch=fetch
+                )
+            },
+        ), patch.object(bridge, "prepare_mtp") as mtp:
+            request = {
+                "parallel": 1,
+                "drafting": "auto",
+                "offline": False,
+                "version": "v0.2.23",
+            }
+            cfg = {"backend": "cuda", "model_name": "qwen3.8-flash-next-iq3_s"}
+            args = ["--pack", "cache/packs/model"]
+            extra = bridge.prepare_drafting(
+                None, None, request, cfg, args, ["--spec", "6"], "qwen"
+            )
+            fetch.ensure_for.assert_called_once()
+            self.assertEqual(
+                fetch.ensure_for.call_args.kwargs["feed"],
+                "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-feed.json",
+            )
+            mtp.assert_not_called()
+            self.assertNotIn("--mtp", args)
+            self.assertEqual(extra, ["--spec", "6"])
+            request["offline"] = True
+            fetch.ensure_for.reset_mock()
+            bridge.prepare_drafting(None, None, request, cfg, args, [], "qwen")
+            fetch.ensure_for.assert_not_called()
+            drafting.drafter_ready.return_value = False
+            with self.assertRaisesRegex(RuntimeError, "offline"):
+                bridge.prepare_drafting(None, None, request, cfg, args, [], "qwen")
+            request["offline"] = False
+            fetch.ensure_for.return_value = None
+            with self.assertRaisesRegex(RuntimeError, "could not be downloaded"):
+                bridge.prepare_drafting(None, None, request, cfg, args, [], "qwen")
+
+    def test_metal_mtp_preparation_and_offline_reuse(self):
+        setup = SimpleNamespace(
+            fetch_mtp=Mock(return_value=True),
+            refresh_draft_vocab=lambda runtime: (
+                runtime / "draft_vocab.bin"
+            ).write_bytes(b"vocab"),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "mtp"
+
+            def pack(_, tool, *args):
+                self.assertEqual(tool, "tools/mtp_pack.py")
+                Path(args[args.index("--out") + 1]).write_bytes(b"GGUF")
+
+            with patch.object(bridge, "run_tool", side_effect=pack) as run:
+                runtime = bridge.prepare_mtp(setup, root, cache, metal=True)
+                run.assert_called_once()
+                bridge.prepare_mtp(setup, root, cache, offline=True, metal=True)
+                run.assert_called_once()
+                setup.fetch_mtp.assert_called_once()
+                self.assertEqual(runtime, cache / "rt")
+                (cache / "mtp-q2_0.gguf").unlink()
+                with self.assertRaisesRegex(RuntimeError, "offline"):
+                    bridge.prepare_mtp(setup, root, cache, offline=True, metal=True)
+                setup.fetch_mtp.return_value = False
+                with self.assertRaisesRegex(RuntimeError, "could not be downloaded"):
+                    bridge.prepare_mtp(setup, root, cache, metal=True)
 
     def test_catalog(self):
         registry = json.loads(
@@ -87,6 +443,100 @@ class StrataModelsTest(unittest.TestCase):
                 self.assertEqual(set(sources), set(revisions))
             else:
                 self.assertEqual(len(row["strata"]["revision"]), 40)
+
+        qwen36 = [row for row in models if row["strata"]["family"] == "qwen36"]
+        self.assertEqual(
+            {row["strata"]["model"] for row in qwen36},
+            {
+                "Q8_0",
+                "UD-IQ1_M",
+                "UD-IQ2_M",
+                "UD-IQ2_XXS",
+                "UD-IQ3_S",
+                "UD-IQ3_XXS",
+                "UD-IQ4_NL",
+                "UD-IQ4_XS",
+                "UD-Q2_K_XL",
+                "UD-Q3_K_M",
+                "UD-Q3_K_XL",
+                "UD-Q4_K_M",
+                "UD-Q4_K_S",
+                "UD-Q4_K_XL",
+                "UD-Q5_K_M",
+                "UD-Q5_K_S",
+                "UD-Q5_K_XL",
+                "UD-Q6_K",
+                "UD-Q6_K_XL",
+            },
+        )
+        ornith = [row for row in models if row["strata"]["family"] == "ornith"]
+        self.assertEqual(
+            {row["strata"]["model"] for row in ornith},
+            {"Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0"},
+        )
+        for row in qwen36 + ornith:
+            family, quant = row["strata"]["family"], row["strata"]["model"]
+            with self.subTest(family=family, quant=quant):
+                prefix = (
+                    "unsloth/Qwen3.6-35B-A3B-MTP-GGUF:Qwen3.6-35B-A3B"
+                    if family == "qwen36"
+                    else "ornith-ai/Ornith-1.5-35B-A3B-GGUF:Ornith-1.5-35B"
+                )
+                self.assertEqual(row["checkpoint"], f"{prefix}-{quant}.gguf")
+                self.assertEqual(row["strata"]["backends"], ["cuda", "rocm"])
+                self.assertIn("mtp", row["labels"])
+                self.assertTrue(row["suggested"])
+
+        self.assertEqual(
+            {
+                row["strata"]["model"]
+                for row in models
+                if row["strata"]["family"] == "swift"
+            },
+            {"Q2_0", "IQ2_XS", "IQ3_XXS", "IQ3_S", "IQ3_S_G8"},
+        )
+        self.assertEqual(
+            registry["Qwen3.8-Flash-Next-Gyro-L-Strata"]["strata"]["backends"],
+            ["cuda", "rocm"],
+        )
+        self.assertTrue(registry["Qwen3.8-Flash-Next-Gyro-L-Strata"]["suggested"])
+        for name in ("Swift-1.5-Q2_0-Strata", "Swift-1.5-IQ3_S_G8-Strata"):
+            self.assertTrue(registry[name]["suggested"])
+        self.assertNotIn(
+            "UD-IQ1_S",
+            {
+                row["strata"]["model"]
+                for row in models
+                if row["strata"]["family"] == "unsloth"
+            },
+        )
+
+        inkling_ggufs = [
+            row
+            for row in models
+            if row["strata"]["family"] == "inkling"
+            and row["strata"]["format"] == "gguf"
+        ]
+        self.assertEqual(len(inkling_ggufs), 11)
+        for row in inkling_ggufs:
+            if row["strata"]["model"] != "GSQ-RCO-IQ3_S":
+                self.assertEqual(
+                    row["checkpoints"]["main"],
+                    f"unsloth/Inkling-2-Mini-GGUF:Inkling-2-Mini-{row['strata']['model']}.gguf",
+                )
+            self.assertIn("dflash2", row["checkpoints"])
+            self.assertNotIn("dspark", row["checkpoints"])
+            self.assertEqual(
+                row["checkpoints"]["dflash2"],
+                "incoai/Inkling-2-Mini-DFlash2:model.safetensors",
+            )
+        gsq = next(
+            row for row in inkling_ggufs if row["strata"]["model"] == "GSQ-RCO-IQ3_S"
+        )
+        self.assertEqual(
+            gsq["checkpoints"]["main"],
+            "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF:Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+        )
 
 
 if __name__ == "__main__":
