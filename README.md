@@ -233,6 +233,12 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>Windows, Linux</td>
     </tr>
     <tr>
+      <td rowspan="1"><code>hipfire</code></td>
+      <td><code>rocm</code>†</td>
+      <td>AMD GPUs supported by Hipfire (Linux x86-64)</td>
+      <td>Linux</td>
+    </tr>
+    <tr>
       <td rowspan="1"><code>ryzenai-llm</code></td>
       <td><code>npu</code></td>
       <td>XDNA2 NPU</td>

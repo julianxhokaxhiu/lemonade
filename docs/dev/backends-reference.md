@@ -14,6 +14,7 @@ the generator instead. Prose outside the markers is preserved. -->
 | `flm` | FastFlowLM NPU | no | yes | npu |
 | `gufo` | Gufo | no | yes | rocm |
 | `halogen` | Halogen | no | yes | rocm |
+| `hipfire` | Hipfire | no | yes | rocm |
 | `kokoro` | Kokoro | no | no | cpu, metal |
 | `llamacpp` | Llama.cpp GPU | yes | yes | cpu, cuda, halobox, metal, nathanw, rocm, system, vulkan |
 | `llamacpp-hrx` | HRX GPU | no | yes | hrx |
@@ -47,6 +48,7 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `gufo` | rocm | guest | container | linux | amd_gpu (gfx1151) |
 | `gufo` | rocm | guest | native | windows | amd_gpu (gfx1151) |
 | `halogen` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `hipfire` | rocm | experimental | native | linux | amd_gpu (gfx1010, gfx1011, gfx1012, gfx101X, gfx1030, gfx1031, gfx1032, gfx103X, gfx1100, gfx1101, gfx1102, gfx1103, gfx110X, gfx1150, gfx1151, gfx1152, gfx1200, gfx1201, gfx120X, gfx906, gfx908, gfx940, gfx941, gfx942) |
 | `kokoro` | metal | core | native | macos | metal |
 | `kokoro` | cpu | core | native | linux, windows | cpu (x86_64) |
 | `llamacpp` | system | core | native | linux | cpu (arm64, x86_64) |
@@ -134,6 +136,13 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
 | `gufo_args` | `--gufo-args` | ARGS | "" | Custom arguments to pass to gufo serve llm |
 | `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, each with the full context size (1-8; 0 = backend default, usually one); reload required |
+
+#### `hipfire` — Hipfire
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `hipfire_args` | `--hipfire-args` | ARGS | "" | Additional Hipfire serve arguments; model, context and serving lifecycle are managed by Lemonade |
 
 #### `llamacpp` — Llama.cpp GPU
 
@@ -309,6 +318,34 @@ Lemonade launches `llama-server` with `--parallel 1`, or with `--parallel N --no
 Experimental; maintained by Julian Xhokaxhiu. Runs supported Qwen models using shared weights and Strata's bundled Python preparation tools/server. Engine and Control follow `backend_versions.json`; models are registered in `server_models.json`. Flash MTP (~5.2 GB on first load, `--mtp off` to disable), KV streaming and slot telemetry use upstream support. Memory filtering uses model-compatible devices, with system RAM for integrated AMD GPUs and Apple Silicon and the device memory pool otherwise.
 
 To upgrade Strata, bump its release pins. Exact asset names and hashes come from that release's checksum and Control install manifests, cached in memory without GitHub API lookups. A complete pinned install can be reused on metadata fetch failure unless installation is forced.
+
+### Hipfire
+
+Hipfire is experimental and requires Linux x86-64 and an AMD GPU. Its release
+provides precompiled kernels for `gfx1100`, `gfx1151`, and `gfx1201`; other
+supported targets and some workloads require just-in-time compilation with
+`hipcc`. Lemonade installs the ROCm development SDK alongside its managed
+ROCm wheel runtime. This requires substantial additional disk space. A system
+or tarball ROCm installation must already include a compatible `hipcc`.
+
+The upstream binaries are built on Ubuntu 26.04, so older distributions may
+not meet their glibc requirements. Hipfire takes exclusive GPU locks; another
+Hipfire process may prevent a model from loading.
+
+WSL2 uses the Linux binaries and requires a compatible AMD WSL driver and ROCm
+installation. Hipfire's WSL GPU support is experimental and not certified
+upstream; see its [WSL setup guide](https://github.com/warpfront/hipfire/blob/v0.4.8/docs/GETTING_STARTED.md#windows--wsl2).
+
+Model download byte counts are approximate, as Hipfire reports them rounded to
+0.01 GB. Optional sidecar downloads do not report byte progress; the pull is
+complete only after Hipfire finishes all files.
+
+Use `hipfire_args` for Hipfire `serve` options such as `--kv-mode q8`,
+`--kv-backend legacy`, `--spec off`, `--tp 2` and `--continuous-batch-size 4`.
+The model configuration UI exposes these options alongside a freeform arguments
+field. Unset options use Hipfire's defaults; supported combinations depend on
+the model and hardware. Lemonade manages the model, listener, context size and
+process lifecycle, so their flags cannot be overridden through `hipfire_args`.
 
 ### Backend auto-selection
 

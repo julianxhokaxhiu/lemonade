@@ -1258,6 +1258,24 @@ void Router::load_model(const std::string& model_name,
                 }
                 break;
             }
+            case SlotPolicy::ExclusiveRecipe: {
+                std::vector<WrappedServer*> peers;
+                for (const auto& server : loaded_servers_) {
+                    if (!server->is_backend_alive() ||
+                        server->get_recipe_options().get_recipe() != model_info.recipe) {
+                        continue;
+                    }
+                    if (should_reject_residency_displacement(
+                            requested_residency_class, server->get_residency_class())) {
+                        throw RouterResidencyConflictException(
+                            canonical_model_name, server->get_model_name(),
+                            model_info.recipe + " permits only one resident server");
+                    }
+                    peers.push_back(server.get());
+                }
+                for (auto* peer : peers) evict_server(peer);
+                break;
+            }
             case SlotPolicy::Standard:
             case SlotPolicy::Unmetered:
             case SlotPolicy::ExclusiveHost:

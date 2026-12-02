@@ -14,6 +14,7 @@ export interface RecipeOptions {
   strata_backend?: string;
   strata_parallel?: number;
   strata_args?: string;
+  hipfire_args?: string;
   llamacpp_backend?: string;
   llamacpp_device?: string;
   llamacpp_args?: string;
@@ -546,6 +547,11 @@ export function modelDefaultRecipeOptions(model: ModelInfo | null | undefined, f
       ['recipe_options', 'flm_args'], ['options', 'flm_args'], ['flm_args'], ['args'],
     ]);
   }
+  if (recipe === 'hipfire') {
+    out.hipfire_args = readStringFromModelOrRecipe(model, [
+      ['recipe_options', 'hipfire_args'], ['options', 'hipfire_args'], ['hipfire_args'], ['args'],
+    ]);
+  }
   if (recipe === 'strata') {
     out.strata_backend = readStringFromModelOrRecipe(model, [
       ['recipe_options', 'strata_backend'], ['options', 'strata_backend'], ['strata_backend'],
@@ -744,7 +750,7 @@ export function recipeOptionsForCapability(
     case 'chat':
     case 'vision':
     case 'code':
-      return pickRecipeOptions(options, ['ctx_size', 'parallel_requests', 'llamacpp_backend', 'llamacpp_device', 'llamacpp_args', 'mmproj_enabled', 'flm_args', 'vllm_backend', 'vllm_args', 'strata_backend', 'strata_parallel', 'strata_args', 'merge_args']);
+      return pickRecipeOptions(options, ['ctx_size', 'parallel_requests', 'llamacpp_backend', 'llamacpp_device', 'llamacpp_args', 'mmproj_enabled', 'flm_args', 'hipfire_args', 'vllm_backend', 'vllm_args', 'strata_backend', 'strata_parallel', 'strata_args', 'merge_args']);
     case 'all':
     default:
       return { ...options };

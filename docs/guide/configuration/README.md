@@ -71,6 +71,10 @@ When `lemond` starts, effective configuration is resolved by deep-merging settin
   "gufo": {
     "args": ""
   },
+  "hipfire": {
+    "args": "",
+    "rocm_bin": "builtin"
+  },
   "host": "localhost",
   "hrx": {
     "args": "",
