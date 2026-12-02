@@ -233,7 +233,8 @@ function normalizeCollectionComponents(raw: DownloadProgressEvent): string[] | u
 
 function calculateProgress(raw: DownloadProgressEvent, previous: DownloadListItem | undefined, status: DownloadStatus) {
   const fileIndex = positiveInt(raw.file_index ?? (raw as any).fileIndex, previous?.fileIndex || 1);
-  const totalFiles = positiveInt(raw.total_files ?? (raw as any).totalFiles, previous?.totalFiles || 1);
+  const rawTotalFiles = raw.total_files ?? (raw as any).totalFiles;
+  const totalFiles = rawTotalFiles === 0 ? 0 : positiveInt(rawTotalFiles, previous?.totalFiles ?? 1);
   const previousCurrentFileBytes = previous && fileIndex === previous.fileIndex ? finiteNumber(previous.raw?.bytes_downloaded, 0) : 0;
   const currentFileBytes = Math.max(0, finiteNumber(raw.bytes_downloaded, previousCurrentFileBytes));
   const currentFileTotal = optionalNumber(raw.bytes_total);
@@ -286,6 +287,9 @@ function calculateProgress(raw: DownloadProgressEvent, previous: DownloadListIte
   } else if (declaredTotalBytes && declaredTotalBytes > 0) {
     bytesTotal = declaredTotalBytes;
     hasRealTotal = true;
+  } else if (totalFiles === 0) {
+    bytesTotal = Math.max(bytesDownloaded, knownSizesTotal, previous?.bytesTotal || 0);
+    bytesTotalIsLowerBound = bytesTotal > 0;
   } else if (isMultiFile) {
     if (knowsEveryFileSize && knownSizesTotal > 0) {
       bytesTotal = knownSizesTotal;
