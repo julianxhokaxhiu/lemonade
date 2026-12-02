@@ -9,6 +9,7 @@ const RECIPE_PRIORITY = [
   'flm',
   'gufo',
   'halogen',
+  'hipfire',
   'llamacpp-hrx',
   'kokoro',
   'llamacpp',
