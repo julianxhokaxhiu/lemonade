@@ -31,6 +31,7 @@ enum class SlotPolicy {
     ExclusiveNpu,  // evict ALL npu servers before loading (ryzenai-llm, whispercpp-npu)
     CoexistByType, // one per model type, evicts exclusive-npu peers (flm)
     ExclusiveHost, // shares the machine with no other local model, in either load order (halogen)
+    ExclusiveRecipe, // at most one server of this recipe may be resident
     Unmetered      // never counts toward slots, never auto-evicted (cloud)
 };
 
@@ -70,6 +71,7 @@ inline const char* slot_policy_to_string(SlotPolicy p) {
         case SlotPolicy::ExclusiveNpu:  return "exclusive_npu";
         case SlotPolicy::CoexistByType: return "coexist_by_type";
         case SlotPolicy::ExclusiveHost: return "exclusive_host";
+        case SlotPolicy::ExclusiveRecipe: return "exclusive_recipe";
         case SlotPolicy::Unmetered:     return "unmetered";
     }
     return "standard";

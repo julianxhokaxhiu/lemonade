@@ -79,6 +79,7 @@ const RECIPE_LABELS: Record<string, string> = {
   'sd-cpp':       'stable-diffusion.cpp',
   kokoro:         'Kokoro TTS',
   flm:            'FastFlowLM',
+  hipfire:        'Hipfire',
   'ryzenai-llm':  'RyzenAI',
   vllm:           'vLLM',
   acestep:         'ACE-Step',
