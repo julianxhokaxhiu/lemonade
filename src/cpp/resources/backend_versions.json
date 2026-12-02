@@ -3,6 +3,13 @@
   "checksums": {
     "comment": "Expected SHA-256 of downloaded backend artifacts, verified after download (see BackendUtils::lookup_expected_asset_hash). GitHub release assets are keyed by checksums.github.<owner/repo>.<tag>.<asset>, with the sha256:<hex> digests GitHub publishes. Artifacts published outside GitHub are keyed by checksums.<recipe>.<backend>.<version>.<file>, apply to every backend_source, and are required. Update alongside the matching version pin below.",
     "github": {
+      "warpfront/hipfire": {
+        "v0.4.8": {
+          "hipfire-v0.4.8-linux-rocm-gfx1100-x64.tar.gz": "sha256:ba40d66b250e4a215dee27b3a0bf88d015f4c5a19d009ad3f9c2c1cc879063d2",
+          "hipfire-v0.4.8-linux-rocm-gfx1151-x64.tar.gz": "sha256:be498c980456f4b53d7b558beab40557a68e363edfe86181705ec6ddce50b0ab",
+          "hipfire-v0.4.8-linux-rocm-gfx1201-x64.tar.gz": "sha256:f7085a10e5ec3a9eea8f81820319b2aa88ace7e9956d5aa95f93c72026cc4862"
+        }
+      },
       "lemonade-sdk/thenoise": {
         "thenoise-0.17.0-rocm10.1.0": {
           "qualification-report-thenoise-0.17.0-rocm10.1.0-linux.json": "sha256:c7ff3497e5a864036715b1bcffad63cf9b514fe8e4fee7b048ddc57b0a247f04",
@@ -598,6 +605,9 @@
   },
   "flm": {
     "npu": "v1.0.14"
+  },
+  "hipfire": {
+    "rocm-stable": "v0.4.8"
   },
   "strata": {
     "cuda": "v0.2.24",

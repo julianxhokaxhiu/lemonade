@@ -732,7 +732,10 @@ BackendManager::InstallParams BackendManager::get_install_params(const std::stri
 
 std::mutex& BackendManager::install_mutex(const std::string& recipe, const std::string& backend) {
     std::lock_guard<std::mutex> guard(install_locks_mutex_);
-    return install_locks_[recipe + ":" + backend];
+    const std::string lock_key =
+        backends::recipe_has_rocm_channels(recipe) && backend == "rocm-stable"
+            ? "shared-rocm-stable" : recipe + ":" + backend;
+    return install_locks_[lock_key];
 }
 
 std::string BackendManager::ensure_loom_release(const backends::loom::SdkRelease& release,
@@ -846,6 +849,7 @@ void BackendManager::install_backend(const std::string& recipe, const std::strin
                     << (offline ? "offline mode" : "Fetching executable artifacts is disabled")
                     << "; using installed " << recipe << ":" << resolved_backend
                     << " backend at " << existing_backend_binary << std::endl;
+                backends::ops_for(recipe)->install_dependencies(resolved_backend, false, progress_cb);
                 report_backend_ready(recipe, resolved_backend, progress_cb);
                 return;
             }
@@ -875,6 +879,7 @@ void BackendManager::install_backend(const std::string& recipe, const std::strin
             << "The backend download service is not reachable; using installed " << recipe << ":"
             << resolved_backend << " backend at " << existing_backend_binary
             << " and deferring update" << std::endl;
+        backends::ops_for(recipe)->install_dependencies(resolved_backend, false, progress_cb);
         report_backend_ready(recipe, resolved_backend, progress_cb);
         return;
     }
@@ -895,6 +900,7 @@ void BackendManager::install_backend(const std::string& recipe, const std::strin
             << "Release metadata for " << recipe << ":" << resolved_backend
             << " is unavailable (" << e.what() << "); using complete installed version "
             << pinned << std::endl;
+        backends::ops_for(recipe)->install_dependencies(resolved_backend, false, progress_cb);
         report_backend_ready(recipe, resolved_backend, progress_cb);
         return;
     }
@@ -949,6 +955,15 @@ void BackendManager::install_backend(const std::string& recipe, const std::strin
                 }
 
                 install_therock_if_needed(os, backend_versions_, runtime_progress_cb);
+            }
+        });
+    }
+    if (backends::ops_for(recipe)->has_install_dependencies()) {
+        runtime_steps.push_back({
+            recipe + " dependencies",
+            [recipe, resolved_backend](DownloadProgressCallback runtime_progress_cb) {
+                backends::ops_for(recipe)->install_dependencies(
+                    resolved_backend, true, runtime_progress_cb);
             }
         });
     }
@@ -1026,6 +1041,7 @@ void BackendManager::install_backend(const std::string& recipe, const std::strin
         LOG(WARNING, "BackendManager")
             << "Backend update for " << recipe << ":" << resolved_backend
             << " failed (" << message << "); falling back to installed backend";
+        backends::ops_for(recipe)->install_dependencies(resolved_backend, false, progress_cb);
         report_backend_ready(recipe, resolved_backend, progress_cb);
         return true;
     };

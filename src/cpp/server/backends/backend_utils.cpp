@@ -1,6 +1,6 @@
+#include "lemon/backends/backend_ops.h"
 #include "lemon/backends/backend_utils.h"
 #include "lemon/backends/install_staging.h"
-#include "lemon/backends/backend_ops.h"
 #include "lemon/error_types.h"
 #include "lemon/runtime_config.h"
 #include "lemon/system_info.h"
@@ -1516,6 +1516,111 @@ namespace lemon::backends {
     std::string BackendUtils::get_therock_wheel_dir(const std::string& arch, const std::string& version) {
         fs::path base = fs::path(utils::get_downloaded_bin_dir()) / "therock-wheels";
         return (base / (arch + "-" + version)).string();
+    }
+
+    std::string BackendUtils::ensure_rocm_devel_root(const std::string& arch,
+                                                      const std::string& version,
+                                                      bool allow_download,
+                                                      DownloadProgressCallback progress_cb) {
+#ifndef __linux__
+        (void)arch;
+        (void)version;
+        (void)allow_download;
+        (void)progress_cb;
+        throw std::runtime_error("The managed ROCm development SDK is supported only on Linux");
+#else
+        auto has_compiler = [](const fs::path& root) {
+            std::error_code ec;
+            return fs::is_regular_file(root / "bin" / "hipcc", ec);
+        };
+        const auto* cfg = RuntimeConfig::global();
+        const std::string method = cfg ? cfg->rocm_install_method() : "auto";
+        const fs::path wheel_dir = utils::path_from_utf8(get_therock_wheel_dir(arch, version));
+        const fs::path python = wheel_dir / "venv" / "bin" / "python";
+        const fs::path sdk = wheel_dir / "venv" / "bin" / "rocm-sdk";
+        const fs::path root_marker = wheel_dir / "devel-root";
+        std::error_code ec;
+        if (method != "tarball" && fs::is_regular_file(python, ec) &&
+            fs::is_regular_file(sdk, ec)) {
+            std::string cached_root;
+            std::ifstream marker(root_marker);
+            if (std::getline(marker, cached_root) && has_compiler(utils::path_from_utf8(cached_root))) {
+                return cached_root;
+            }
+            if (!allow_download) {
+                throw std::runtime_error("ROCm development SDK is not installed; enable downloads and install the backend");
+            }
+            auto sdk_root = [&]() -> std::string {
+                std::vector<std::string> lines;
+                const int rc = utils::ProcessManager::run_process_with_output(
+                    utils::path_to_utf8(sdk), {"path", "--root"},
+                    [&lines](const std::string& line) {
+                        lines.push_back(line);
+                        return true;
+                    }, "", 1800);
+                if (rc != 0) {
+                    LOG(WARNING, "BackendUtils") << "rocm-sdk path --root failed with exit code "
+                                                  << rc << std::endl;
+                    return "";
+                }
+                for (const auto& candidate : pick_rocm_root_candidates(lines)) {
+                    if (has_compiler(utils::path_from_utf8(candidate))) return candidate;
+                }
+                return "";
+            };
+            auto remember_root = [&](const std::string& root) {
+                std::ofstream out(root_marker, std::ios::trunc);
+                out << root << '\n';
+                out.close();
+                if (!out) {
+                    throw std::runtime_error("Failed to record ROCm development SDK root");
+                }
+                return root;
+            };
+            std::string root = sdk_root();
+            if (!root.empty()) return remember_root(root);
+            DownloadProgress progress;
+            progress.file = "ROCm development SDK";
+            progress.file_index = 1;
+            progress.total_files = 1;
+            if (progress_cb && !progress_cb(progress)) {
+                throw std::runtime_error("ROCm development SDK installation cancelled");
+            }
+            bool cancelled = false;
+            const int rc = utils::ProcessManager::run_process_with_output(
+                utils::path_to_utf8(python),
+                {"-m", "pip", "install", "--isolated", "--no-cache-dir", "--no-input",
+                 "--index-url", "https://stable.repo.amd.com/rocm/whl-next/",
+                 "rocm-sdk-devel==" + version},
+                [&](const std::string& line) {
+                    LOG(INFO, "BackendUtils") << "(pip) " << line << std::endl;
+                    if (progress_cb && !progress_cb(progress)) {
+                        cancelled = true;
+                        return false;
+                    }
+                    return true;
+                }, "", 1800);
+            if (cancelled) throw std::runtime_error("ROCm development SDK installation cancelled");
+            if (rc != 0) {
+                throw std::runtime_error("ROCm development SDK installation failed with exit code " +
+                                         std::to_string(rc));
+            }
+            root = sdk_root();
+            if (root.empty()) {
+                throw std::runtime_error("ROCm development SDK installed but hipcc was not found");
+            }
+            return remember_root(root);
+        }
+
+        const fs::path tarball = utils::path_from_utf8(get_therock_install_dir(arch, version));
+        if (has_compiler(tarball)) return utils::path_to_utf8(tarball);
+        if (auto system = resolve_rocm_root(); system && has_compiler(*system)) {
+            return utils::path_to_utf8(*system);
+        }
+        throw std::runtime_error(
+            "Hipfire needs a ROCm development SDK with hipcc. Install a matching system SDK "
+            "or use a managed ROCm wheel runtime; the selected runtime has no compiler.");
+#endif
     }
 
     namespace {

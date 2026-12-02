@@ -433,6 +433,13 @@ The following options are available depending on the recipe being used:
 | `--ctx-size SIZE` | Context size for the model | auto |
 | `--flm-args ARGS` | Safe flm serve tuning args: --pmode, --prefill-chunk-len, --img-pre-resize, --socket, --q-len, --preemption | `""` |
 
+#### Hipfire (`hipfire` recipe)
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--ctx-size SIZE` | Context size for the model | auto |
+| `--hipfire-args ARGS` | Additional Hipfire serve arguments; model, context and serving lifecycle are managed by Lemonade | `""` |
+
 #### Ryzen AI LLM (`ryzenai-llm` recipe)
 
 | Option | Description | Default |

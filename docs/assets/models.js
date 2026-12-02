@@ -7,6 +7,7 @@ const RECIPE_PRIORITY = [
   'acestep',
   'flm',
   'gufo',
+  'hipfire',
   'llamacpp-hrx',
   'kokoro',
   'llamacpp',

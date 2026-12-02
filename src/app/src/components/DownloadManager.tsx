@@ -318,8 +318,8 @@ const DownloadManager: React.FC<DownloadManagerProps> = ({ isVisible, onClose })
                           <span>{download.collectionComponents.length} models: {download.collectionComponents.map(displayName).join(', ')}</span>
                         ) : (
                           <span>
-                            {download.status === 'downloading' && <>{t('File {index}/{total}', { index: download.fileIndex, total: download.totalFiles })} · {formatBytes(download.bytesDownloaded)} / {formatTotalBytes(download)}</>}
-                            {download.status === 'paused' && <>{download.running === true ? t('Pausing') : t('Paused')} · {t('File {index}/{total}', { index: download.fileIndex, total: download.totalFiles })} · {formatBytes(download.bytesDownloaded)} / {formatTotalBytes(download)}</>}
+                            {download.status === 'downloading' && <>{t('File {index}/{total}', { index: download.fileIndex, total: download.totalFiles || '?' })} · {formatBytes(download.bytesDownloaded)} / {formatTotalBytes(download)}</>}
+                            {download.status === 'paused' && <>{download.running === true ? t('Pausing') : t('Paused')} · {t('File {index}/{total}', { index: download.fileIndex, total: download.totalFiles || '?' })} · {formatBytes(download.bytesDownloaded)} / {formatTotalBytes(download)}</>}
                             {download.status === 'completed' && <>{download.running === true ? t('Finalizing') : t('Completed')} · {formatTotalBytes(download)}</>}
                             {download.status === 'error' && <>{t('Error')}: {download.error || t('Unknown error')}</>}
                             {download.status === 'cancelled' && <>{t('Cancelled')}</>}
@@ -382,7 +382,7 @@ const DownloadManager: React.FC<DownloadManagerProps> = ({ isVisible, onClose })
                     <div className="download-item__details">
                       <span>{t('Status')}: {download.status}</span>
                       <span>{t('Current file')}: {download.fileName || '—'}</span>
-                      <span>{t('Files')}: {download.fileIndex} {t('of')} {download.totalFiles}</span>
+                      <span>{t('Files')}: {download.fileIndex} {t('of')} {download.totalFiles || '?'}</span>
                       {download.status === 'downloading' && (
                         <>
                           <span>{t('Downloaded')}: {formatBytes(download.bytesDownloaded)}</span>

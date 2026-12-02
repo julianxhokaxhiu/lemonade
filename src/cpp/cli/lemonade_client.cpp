@@ -998,7 +998,10 @@ static bool parse_sse_progress(const std::string& event_data, StreamingRequestSt
                 if (!last_file.empty() && last_percent != 100) {
                     std::cout << std::endl;
                 }
-                std::cout << "[" << file_index << "/" << total_files << "] " << file;
+                std::cout << "[" << file_index << "/";
+                if (total_files > 0) std::cout << total_files;
+                else std::cout << "?";
+                std::cout << "] " << file;
                 if (bytes_total > 0) {
                     std::cout << " (" << std::fixed << std::setprecision(1)
                             << (bytes_total / (1024.0 * 1024.0)) << " MB)";
@@ -1021,6 +1024,8 @@ static bool parse_sse_progress(const std::string& event_data, StreamingRequestSt
                 std::cout << "\r" << std::string(80, ' ') << "\r  (already downloaded)" << std::endl;
                 last_percent = 100;
             }
+
+            if (last_file_size == 0 && bytes_total > 0) last_file_size = bytes_total;
 
             // Show progress bar using the known file size as denominator
             if (last_percent != 100 && last_file_size > 0) {
