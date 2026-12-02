@@ -589,7 +589,7 @@ With `stream: true` and `subscribe: false`: the server-owned download job.
 - `running` - Whether the download worker is still active. A terminal-looking status may still have `running=true` while the worker is releasing resources.
 - `file` - The file downloading now.
 - `file_index` - Its position among the download's files, from `1`.
-- `total_files` - How many files the download has.
+- `total_files` - How many files the download has, or `0` when unknown.
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
@@ -608,13 +608,13 @@ A `progress` event reports one file; a `complete` event follows the last one, an
 
 - `file` - The file downloading now.
 - `file_index` - Its position among the download's files, from `1`.
-- `total_files` - How many files the download has.
+- `total_files` - How many files the download has, or `0` when unknown.
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `total_download_size` - Total expected bytes across all files, or `0` when unknown.
 - `bytes_previously_downloaded` - Bytes of the current file already on disk before this download, when resuming or skipping existing data.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
-- `status` - Only on a complete event for an operation that had nothing to download.
+- `status` - On a complete event when the operation did not report a detailed completion.
 - `error` - Only on an error event.
 - `code` - `unknown_model` when the model is not in the registry.
 
@@ -698,7 +698,7 @@ Active, paused, cancelled and failed jobs stay listed until a client removes the
 - `running` - Whether the download worker is still active. A terminal-looking status may still have `running=true` while the worker is releasing resources.
 - `file` - The file downloading now.
 - `file_index` - Its position among the download's files, from `1`.
-- `total_files` - How many files the download has.
+- `total_files` - How many files the download has, or `0` when unknown.
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
@@ -831,7 +831,7 @@ A `pause` or `cancel` for a job that already finished leaves it as it is.
 - `running` - Whether the download worker is still active. A terminal-looking status may still have `running=true` while the worker is releasing resources.
 - `file` - The file downloading now.
 - `file_index` - Its position among the download's files, from `1`.
-- `total_files` - How many files the download has.
+- `total_files` - How many files the download has, or `0` when unknown.
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
@@ -2704,7 +2704,7 @@ A cloud provider registered.
 - `running` - Whether the download worker is still active. A terminal-looking status may still have `running=true` while the worker is releasing resources.
 - `file` - The file downloading now.
 - `file_index` - Its position among the download's files, from `1`.
-- `total_files` - How many files the download has.
+- `total_files` - How many files the download has, or `0` when unknown.
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
@@ -2723,13 +2723,13 @@ A `progress` event reports one file; a `complete` event follows the last one, an
 
 - `file` - The file downloading now.
 - `file_index` - Its position among the download's files, from `1`.
-- `total_files` - How many files the download has.
+- `total_files` - How many files the download has, or `0` when unknown.
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `total_download_size` - Total expected bytes across all files, or `0` when unknown.
 - `bytes_previously_downloaded` - Bytes of the current file already on disk before this download, when resuming or skipping existing data.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
-- `status` - Only on a complete event for an operation that had nothing to download.
+- `status` - On a complete event when the operation did not report a detailed completion.
 - `error` - Only on an error event.
 - `code` - `unknown_model` when the model is not in the registry.
 

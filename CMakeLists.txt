@@ -231,6 +231,7 @@ set(LEMON_BACKENDS
     "kokoro|kokoro"
     "sd-cpp|sdcpp"
     "flm|fastflowlm"
+    "hipfire|hipfire"
     "ryzenai-llm|ryzenai"
     "vllm|vllm"
     "thenoise|thenoise"
@@ -2844,6 +2845,13 @@ if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_loom_cont
     target_compile_definitions(test_loom_contract PRIVATE
         LOOM_TEST_CATALOG_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/resources/server_models.json")
     add_cpp_ci_test(LoomContractTest CI ON COMMAND test_loom_contract)
+endif()
+
+if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_hipfire_catalog.cpp")
+    add_executable(test_hipfire_catalog test/cpp/test_hipfire_catalog.cpp)
+    target_include_directories(test_hipfire_catalog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/include")
+    target_link_libraries(test_hipfire_catalog PRIVATE nlohmann_json::nlohmann_json)
+    add_cpp_ci_test(HipfireCatalogTest CI ON COMMAND test_hipfire_catalog)
 endif()
 
 # Job engine pure core: the `when`/`branch` expression evaluator + reference

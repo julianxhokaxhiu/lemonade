@@ -255,6 +255,15 @@ public:
         return {binary_found, ""};
     }
 
+    virtual bool has_install_dependencies() const { return false; }
+
+    virtual void install_dependencies(const std::string& backend, bool allow_download,
+                                      DownloadProgressCallback progress) const {
+        (void)backend;
+        (void)allow_download;
+        (void)progress;
+    }
+
     // Optional device discovery for an installed backend. A missing value means
     // the backend does not expose device discovery; an empty list means none found.
     virtual std::optional<std::vector<std::pair<std::string, std::string>>> runtime_devices(
