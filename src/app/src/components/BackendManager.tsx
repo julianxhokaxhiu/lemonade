@@ -1384,11 +1384,15 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
                     <select
                       className="select"
                       aria-label={t('Strata runtime')}
-                      value={cleanString(backendRuntimeRecord(runtimeConfig.strata)?.runtime) || 'qwen'}
+                      value={cleanString(backendRuntimeRecord(runtimeConfig.strata)?.runtime) === 'qwen4'
+                        ? 'qwen4-lite'
+                        : cleanString(backendRuntimeRecord(runtimeConfig.strata)?.runtime) || 'qwen'}
                       disabled={isInstalling || showBackendProgress || !runtimeConfig.strata}
                       onChange={event => void handleRuntimeChange('strata', event.target.value)}
                     >
                       <option value="qwen">{t('Qwen (default)')}</option>
+                      <option value="qwen4-lite">Qwen4-lite</option>
+                      <option value="ling32">Ling-3.2-Air</option>
                       <option value="hy4">Hy4-Flash</option>
                       <option value="inkling">Inkling</option>
                     </select>

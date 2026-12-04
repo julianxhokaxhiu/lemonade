@@ -1249,8 +1249,10 @@ void RuntimeConfig::validate_backend(const std::string& backend, const std::stri
         }
     }
     else if (backend == "strata" && key == "runtime") {
-        if (!value.is_string() || (value != "qwen" && value != "hy4" && value != "inkling")) {
-            throw std::invalid_argument("'strata.runtime' must be 'qwen', 'hy4' or 'inkling'");
+        if (!value.is_string() || (value != "qwen" && value != "qwen4-lite" && value != "qwen4" &&
+                                   value != "ling32" && value != "hy4" && value != "inkling")) {
+            throw std::invalid_argument(
+                "'strata.runtime' must be 'qwen', 'qwen4-lite', 'ling32', 'hy4' or 'inkling'");
         }
     }
     else if (key == "prefer_system") {

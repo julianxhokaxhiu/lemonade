@@ -5,8 +5,24 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+
+QWEN4_EXTRA_GGUF_BACKENDS = {
+    "UD-IQ2_M": ("cuda", "rocm"),
+    "UD-IQ2_S": ("cuda", "rocm"),
+    "UD-IQ3_S": ("cuda", "rocm"),
+    "UD-IQ4_NL": ("cuda", "rocm", "sycl"),
+    "UD-Q2_K_XL": ("cuda", "rocm"),
+    "UD-Q3_K_XL": ("cuda", "rocm", "sycl"),
+    "UD-Q4_K_M": ("cuda", "rocm", "sycl"),
+    "UD-Q4_K_S": ("cuda", "rocm", "sycl"),
+    "UD-Q5_K_M": ("cuda", "rocm", "sycl"),
+    "UD-Q5_K_S": ("cuda", "rocm", "sycl"),
+    "UD-Q6_K": ("cuda", "rocm", "sycl"),
+    "Q8_0": ("cuda", "rocm", "sycl"),
+}
 
 
 def load_setup(control):
@@ -189,6 +205,83 @@ def prepare_inkling_drafting(cfg, cache, offline):
     print(inkling_probe.note(cfg), flush=True)
 
 
+def prepare_qwen4_gguf_mtp(setup, qwen4_family, folder):
+    runtime = folder / qwen4_family.GGUF_MTP_RT
+    if (runtime / "dense.bin").is_file():
+        return runtime
+
+    tools = [Path(setup.ROOT) / name for name in qwen4_family.GGUF_MTP_CHAIN]
+    missing = next((tool for tool in tools if not tool.is_file()), None)
+    if missing is not None:
+        print(
+            f"Qwen4 GGUF MTP is unavailable; missing preparation tool: {missing.name}.",
+            flush=True,
+        )
+        return None
+
+    work = folder / qwen4_family.GGUF_MTP_WORKDIR
+    packed = work / qwen4_family.GGUF_MTP_PACKED
+    repo = (
+        f"https://huggingface.co/{qwen4_family.MTP_REPO}/resolve/"
+        f"{qwen4_family.HF_REVISION}/"
+    )
+    commands = (
+        [
+            sys.executable,
+            str(tools[0]),
+            "fetch",
+            "--out",
+            str(work),
+            "--repo",
+            repo,
+        ],
+        [
+            sys.executable,
+            str(tools[1]),
+            "--src",
+            str(work),
+            "--experts",
+            "q8_0",
+            "--out",
+            str(packed),
+        ],
+        [
+            sys.executable,
+            str(tools[2]),
+            "--gguf",
+            str(packed),
+            "--out",
+            str(runtime),
+        ],
+    )
+    try:
+        work.mkdir(parents=True, exist_ok=True)
+        for description, command in zip(
+            (
+                "fetching the Qwen4 GGUF draft-layer tensors",
+                "packing the Qwen4 GGUF draft layer",
+                "building the Qwen4 GGUF draft runtime",
+            ),
+            commands,
+        ):
+            print(f"  {description} ...", flush=True)
+            setup.run(command)
+    except (
+        setup.acquisition.AcquisitionRefused,
+        SystemExit,
+        subprocess.SubprocessError,
+        OSError,
+    ) as error:
+        print(f"Qwen4 GGUF MTP preparation failed: {error}", flush=True)
+        return None
+
+    if not (runtime / "dense.bin").is_file():
+        print("Qwen4 GGUF MTP preparation produced no runtime.", flush=True)
+        return None
+    shutil.rmtree(work, ignore_errors=True)
+    return runtime
+
+
 def prepare(setup, control, request):
     selection = request["selection"]
     family, model = selection["family"], selection["model"]
@@ -196,7 +289,7 @@ def prepare(setup, control, request):
     if (
         family not in setup.FAMILIES
         and family not in setup.OWN_PATH_FAMILIES
-        and family not in ("hy4", "inkling")
+        and family not in ("hy4", "inkling", "ling32", "qwen4")
     ):
         raise ValueError(f"Unsupported Qwen engine family: {family}")
     if backend not in selection["backends"]:
@@ -226,7 +319,155 @@ def prepare(setup, control, request):
     }
     if family == "inkling" and "dflash2" in paths:
         cfg["env"] = {"STRATA_INK_DFLASH2": str(paths["dflash2"])}
-    if family in ("hy4", "inkling"):
+    if family == "qwen4":
+        from strata_control import qwen4_family
+
+        model_format = selection.get("format", "ready")
+        if model_format == "gguf":
+            build = selection["model"]
+            if build not in qwen4_family.GGUF_BUILDS:
+                if backend not in QWEN4_EXTRA_GGUF_BACKENDS.get(build, ()):
+                    raise ValueError(
+                        f"Unsupported Strata Qwen4 GGUF build for {backend}: {build}"
+                    )
+                print(f"Using experimental Qwen4 GGUF build: {build}", flush=True)
+                # Control uses this name to select the GGUF engine and MTP flags.
+                build = "UD-Q4_K_XL"
+        elif model_format == "ready":
+            build = qwen4_family.build_of_file(source)
+            if build is None:
+                raise ValueError(f"Unsupported Strata Qwen4 model: {source.name}")
+        else:
+            raise ValueError(f"Unsupported Strata Qwen4 format: {model_format}")
+        tokenizer_raw = pack / (qwen4_family.TOKENIZER_DIR + "-hf")
+        tokenizer_raw.mkdir(parents=True, exist_ok=True)
+        tokenizer_roles = {
+            "tokenizer_json": qwen4_family.TOKENIZER_FILE,
+            "tokenizer_config": "tokenizer_config.json",
+            "chat_template": qwen4_family.CHAT_TEMPLATE_FILE,
+            "generation_config": "generation_config.json",
+        }
+        if model_format == "gguf":
+            if "shard_2" not in paths:
+                raise ValueError("Strata Qwen4 GGUF is missing its second model shard")
+            trunk = setup.qwen4_gguf_prepare(pack, source, pack, build)
+            tokenizer = pack / "tokenizer"
+            if (
+                not (tokenizer / "vocab.json").is_file()
+                or not (tokenizer / qwen4_family.CHAT_TEMPLATE_FILE).is_file()
+            ):
+                for role, filename in tokenizer_roles.items():
+                    if role not in paths:
+                        raise ValueError(
+                            f"Strata Qwen4 model is missing the {role} checkpoint"
+                        )
+                    shutil.copyfile(paths[role], tokenizer_raw / filename)
+                tokenizer = setup.qwen4_tokenizer_dir(
+                    trunk, tokenizer, Path(request["executable"]), data=pack
+                )
+                if tokenizer is None:
+                    raise RuntimeError("Strata Qwen4 tokenizer could not be prepared")
+        else:
+            for role, filename in tokenizer_roles.items():
+                if role not in paths:
+                    raise ValueError(
+                        f"Strata Qwen4 model is missing the {role} checkpoint"
+                    )
+                shutil.copyfile(paths[role], tokenizer_raw / filename)
+            tokenizer = setup.qwen4_tokenizer_dir(
+                source, pack / "tokenizer", Path(request["executable"]), data=pack
+            )
+            if tokenizer is None:
+                raise RuntimeError("Strata Qwen4 tokenizer could not be prepared")
+        cfg.update(
+            arch=qwen4_family.ARCH,
+            tokenizer=str(tokenizer),
+            model_name=qwen4_family.model_key(build),
+            aliases=[request["name"]],
+            drafting="off",
+            qwen4_mtp_mode="off",
+        )
+        drafting = request.get("drafting", "auto")
+        if drafting == "dflash2":
+            raise ValueError(
+                "Strata Qwen4-lite supports its native MTP sidecar, not DFlash2"
+            )
+        if model_format == "gguf":
+            profile = pack / qwen4_family.GGUF_PROFILE_FILE
+            if not profile.is_file():
+                qwen4_family.write_uniform_profile(profile)
+            args = qwen4_family.gguf_engine_args(
+                trunk,
+                paths["shard_2"],
+                pack=pack,
+                profile=profile,
+                ctx=context,
+                backend={"rocm": "hip"}.get(backend, backend),
+            )
+            if drafting != "off":
+                mtp_runtime = pack / qwen4_family.GGUF_MTP_RT
+                if request.get("offline") and not (mtp_runtime / "dense.bin").is_file():
+                    if drafting == "mtp":
+                        raise RuntimeError(
+                            "Strata Qwen4 GGUF MTP is not prepared while offline; "
+                            "prepare it online first or use --mtp off"
+                        )
+                    print(
+                        "Qwen4 GGUF MTP is not prepared while offline; starting without MTP.",
+                        flush=True,
+                    )
+                else:
+                    mtp_runtime = prepare_qwen4_gguf_mtp(setup, qwen4_family, pack)
+                    if mtp_runtime is None and drafting == "mtp":
+                        raise RuntimeError(
+                            "Strata Qwen4 GGUF MTP was requested but could not be prepared"
+                        )
+                    if mtp_runtime is not None:
+                        cfg[qwen4_family.MTP_CONFIG_KEY] = str(mtp_runtime)
+                        cfg[qwen4_family.MTP_MODE_KEY] = (
+                            "on" if drafting == "mtp" else "auto"
+                        )
+        else:
+            args = qwen4_family.engine_args(
+                source,
+                ple=paths["ple"],
+                ctx=context,
+                backend={"rocm": "hip"}.get(backend, backend),
+            )
+            if "mtp" in paths and drafting != "off":
+                cfg[qwen4_family.MTP_CONFIG_KEY] = str(paths["mtp"])
+                cfg[qwen4_family.MTP_MODE_KEY] = "on" if drafting == "mtp" else "auto"
+            elif drafting == "mtp":
+                raise ValueError(
+                    "Strata Qwen4 MTP was requested but its checkpoint is missing"
+                )
+    elif family == "ling32":
+        from strata_control import ling32_family
+
+        joined = pack / "Ling-3.2-Air-SQ-96.strata"
+        parts = [source]
+        parts += [Path(paths[key]) for key in sorted(paths) if key.startswith("shard_")]
+        if len(parts) > 1:
+            ling32_family.join_parts(parts, joined)
+        elif source != joined:
+            joined = source
+        tokenizer = setup.ling32_tokenizer_dir(
+            joined, pack / "tokenizer", Path(request["executable"])
+        )
+        if tokenizer is None:
+            raise RuntimeError("Strata Ling-3.2-Air tokenizer could not be exported")
+        args = ["--model", str(joined), "--ctx", str(context)]
+        if "vision" in paths:
+            args += ["--vision", str(paths["vision"])]
+        if cfg["drafting"] != "off" and "mtp" in paths:
+            cfg["ling32_mtp"] = str(paths["mtp"])
+            cfg["ling32_mtp_mode"] = "auto"
+        cfg.update(
+            arch="ling32",
+            tokenizer=str(tokenizer),
+            thinking="off",
+        )
+    elif family in ("hy4", "inkling"):
         sys.path.insert(0, str(control / "tools"))
         tokenizer = pack / "tokenizer"
         if family == "hy4":

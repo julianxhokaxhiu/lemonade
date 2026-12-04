@@ -4419,6 +4419,596 @@
             }
         }
     },
+    "Ling-3.2-Air-SQ-96-Strata": {
+        "checkpoints": {
+            "main": "strata-engine/Ling-3.2-Air-Strata:Ling-3.2-Air-SQ-96.strata.part-aa",
+            "shard_2": "strata-engine/Ling-3.2-Air-Strata:Ling-3.2-Air-SQ-96.strata.part-ab",
+            "vision": "strata-engine/Ling-3.2-Air-Strata:Ling-3.2-Air-Vision.strata",
+            "mtp": "strata-engine/Ling-3.2-Air-Strata:Ling-3.2-Air-MTP.strata"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "vision", "mtp"],
+        "size": 88.7,
+        "min_resident_gb": 12,
+        "strata": {
+            "family": "ling32",
+            "model": "SQ-96",
+            "format": "ready",
+            "backends": ["cuda", "rocm", "sycl", "metal"],
+            "revision": "d19a803a0d8edcc790151d26cad558a73b6dc556"
+        }
+    },
+    "Qwen4-35B-A3B-Compact-Strata": {
+        "checkpoints": {
+            "main": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-Compact.strata",
+            "ple": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-PLE-Q4.gguf",
+            "mtp": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-MTP.strata",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 23.4,
+        "strata": {
+            "family": "qwen4",
+            "model": "Compact",
+            "format": "ready",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revision": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+        }
+    },
+    "Qwen4-35B-A3B-Balanced-Strata": {
+        "checkpoints": {
+            "main": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-Balanced.strata",
+            "ple": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-PLE-Q4.gguf",
+            "mtp": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-MTP.strata",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 34.5,
+        "strata": {
+            "family": "qwen4",
+            "model": "Balanced",
+            "format": "ready",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revision": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+        }
+    },
+    "Qwen4-35B-A3B-Ultra-Strata": {
+        "checkpoints": {
+            "main": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-Ultra.strata",
+            "ple": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-PLE-Q4.gguf",
+            "mtp": "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-MTP.strata",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 40.0,
+        "strata": {
+            "family": "qwen4",
+            "model": "Ultra",
+            "format": "ready",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revision": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q4_K_XL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 36.2,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q4_K_XL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-IQ4_XS-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 32.0,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-IQ4_XS",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-IQ3_XXS-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 28.7,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-IQ3_XXS",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q5_K_XL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 43.2,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q5_K_XL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q6_K_XL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 52.2,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q6_K_XL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q8_K_XL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 62.3,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q8_K_XL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-IQ2_M-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 26.6,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-IQ2_M",
+            "format": "gguf",
+            "backends": ["cuda", "rocm"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-IQ2_S-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 25.5,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-IQ2_S",
+            "format": "gguf",
+            "backends": ["cuda", "rocm"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-IQ3_S-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 29.8,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-IQ3_S",
+            "format": "gguf",
+            "backends": ["cuda", "rocm"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-IQ4_NL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 33.1,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-IQ4_NL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q2_K_XL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 27.7,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q2_K_XL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q3_K_XL-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 30.9,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q3_K_XL",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q4_K_M-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 35.2,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q4_K_M",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q4_K_S-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_S/Qwen4-35B-A3B-UD-Q4_K_S-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 34.2,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q4_K_S",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q5_K_M-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 42.4,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q5_K_M",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q5_K_S-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q5_K_S/Qwen4-35B-A3B-UD-Q5_K_S-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 41.3,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q5_K_S",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-UD-Q6_K-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 50.9,
+        "strata": {
+            "family": "qwen4",
+            "model": "UD-Q6_K",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
+    "Qwen4-35B-A3B-Q8_0-Strata": {
+        "checkpoints": {
+            "main": "unsloth/Qwen4-35B-A3B-GGUF:Q8_0/Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf",
+            "shard_2": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf",
+            "tokenizer_json": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer.json",
+            "tokenizer_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/tokenizer_config.json",
+            "chat_template": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/chat_template.jinja",
+            "generation_config": "strata-engine/Qwen4-35B-A3B-Strata:tokenizer/generation_config.json"
+        },
+        "recipe": "strata",
+        "suggested": true,
+        "labels": ["chat", "reasoning", "tool-calling", "mtp"],
+        "size": 60.0,
+        "strata": {
+            "family": "qwen4",
+            "model": "Q8_0",
+            "format": "gguf",
+            "backends": ["cuda", "rocm", "sycl"],
+            "revisions": {
+                "main": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "shard_2": "85a51187d937d87d799be9a10fa30732ee31432c",
+                "tokenizer_json": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "tokenizer_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "chat_template": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
+                "generation_config": "e41f3637798568c4e0f7844bf14c217bbbe0f69e"
+            }
+        }
+    },
     "Hy4-Flash-SQ-64-Strata": {
         "checkpoints": {
             "main": "strata-engine/Hy4-Flash-Strata:Hy4-Flash-SQ-64.strata",

@@ -3,8 +3,10 @@
 #include "lemon/backend_manager.h"
 #include "lemon/backends/llamacpp/llamacpp_server.h"
 #include "lemon/backends/strata/strata.h"
+#include "lemon/backends/strata/strata_cache.h"
 #include "lemon/error_types.h"
 #include "lemon/gguf_reader.h"
+#include "lemon/model_manager.h"
 #include "lemon/models/host_availability.h"
 #include "lemon/runtime_config.h"
 #include "lemon/system_info.h"
@@ -74,8 +76,11 @@ const std::vector<std::string>& control_files() {
     static const std::vector<std::string> files{
         python_binary(), "serve/server.py", "setup.py", "tools/strata_tokenizer.py", "tools/iq_pack.py",
         "tools/strata_gguf.py", "third_party/strata-gguf-py/gguf/__init__.py",
+        "tools/qwen4_split_gguf.py", "tools/mtp_fetch.py", "tools/mtp_pack.py", "tools/mtp_rt.py",
         "tools/hy4_tokenizer.py", "tools/inkling_tokenizer.py",
-        "strata_control/drafting.py", "strata_control/drafting_fetch.py"};
+        "strata_control/drafting.py", "strata_control/drafting_fetch.py",
+        "strata_control/qwen4_family.py", "strata_control/qwen4_fit.py",
+        "serve/qwen4_kind.py", "serve/qwen4_dialect.py"};
     return files;
 }
 
@@ -114,15 +119,43 @@ json release_assets(const std::string& version) {
                 row >> target >> component_version >> name >> hash;
             } else {
                 row >> hash >> name;
-                if (name.rfind("strata-engine-", 0) != 0 && name.rfind("strata-hy4-", 0) != 0 &&
+                if (name.rfind("strata-engine-", 0) != 0 && name.rfind("strata-q4-lite-", 0) != 0 &&
+                    name.rfind("strata-ling32-", 0) != 0 && name.rfind("strata-hy4-", 0) != 0 &&
                     name.rfind("strata-inkling-", 0) != 0) continue;
             }
             if (!row || !utils::is_safe_path_component(name) ||
                 !std::regex_match(hash, std::regex("[0-9a-f]{64}")) || assets.contains(name)) {
                 throw std::invalid_argument("Invalid or duplicate Strata release asset in " + filename + ": " + name);
             }
-            assets[name] = "sha256:" + hash;
+            assets[name] = {{"hash", "sha256:" + hash}, {"release", version}};
         }
+    }
+    try {
+        const json feed = json::parse(fetch("strata-feed.json"), nullptr, false);
+        if (feed.is_object()) {
+            for (const char* section : {"engine", "shape_engines", "control"}) {
+                if (!feed.contains(section) || !feed.at(section).is_object() ||
+                    !feed.at(section).contains("packages")) continue;
+                for (const auto& package : feed.at(section).at("packages")) {
+                    if (!package.contains("url") || !package.contains("sha256")) continue;
+                    const std::string url = package.at("url").get<std::string>();
+                    const std::size_t slash = url.find_last_of("/\\");
+                    const std::string name = url.substr(slash == std::string::npos ? 0 : slash + 1);
+                    const std::string hash = package.at("sha256").get<std::string>();
+                    if (!utils::is_safe_path_component(name) ||
+                        !std::regex_match(hash, std::regex("[0-9a-f]{64}"))) continue;
+                    const std::string release = strata::feed_asset_release(version, url);
+                    if (assets.contains(name)) {
+                        if (assets.at(name).at("hash") != "sha256:" + hash) {
+                            throw std::invalid_argument("Conflicting Strata release asset hash: " + name);
+                        }
+                        continue;
+                    }
+                    assets[name] = {{"hash", "sha256:" + hash}, {"release", release}};
+                }
+            }
+        }
+    } catch (const json::exception&) {
     }
     cache.emplace(version, assets);
     return assets;
@@ -145,7 +178,11 @@ std::string select_asset(const json& assets, const std::string& prefix, const st
 }
 
 std::string asset_hash(const std::string& version, const std::string& filename) {
-    return release_assets(version).at(filename).get<std::string>();
+    return release_assets(version).at(filename).at("hash").get<std::string>();
+}
+
+std::string asset_release(const std::string& version, const std::string& filename) {
+    return release_assets(version).at(filename).at("release").get<std::string>();
 }
 
 std::string detected_arch(const std::string& backend) {
@@ -163,11 +200,14 @@ std::string detected_arch(const std::string& backend) {
 std::string selected_runtime() {
     const auto* config = RuntimeConfig::global();
     const std::string selected = config ? config->backend_string("strata", "runtime") : "";
+    if (selected == "qwen4") return "qwen4-lite";
     return selected.empty() ? "qwen" : selected;
 }
 
 std::string runtime_for_family(const std::string& family) {
-    return family == "hy4" || family == "inkling" ? family : "qwen";
+    if (family == "qwen4") return "qwen4-lite";
+    if (family == "hy4" || family == "inkling" || family == "ling32") return family;
+    return "qwen";
 }
 
 bool build_matches(const fs::path& install, const std::string& asset) {
@@ -181,7 +221,9 @@ bool build_matches(const fs::path& install, const std::string& asset) {
     if (manifest.contains("variant") && !manifest.at("variant").is_null() &&
         !manifest.at("variant").is_string()) return false;
     const std::string selected = selected_runtime();
-    const std::string component = selected == "qwen" ? "strata-engine" : "strata-" + selected;
+    const std::string component = selected == "qwen" ? "strata-engine" :
+        selected == "qwen4-lite" ? "strata-q4-lite" :
+        selected == "ling32" ? "strata-ling32" : "strata-" + selected;
     if (manifest.value("id", "") != component ||
         !fs::is_regular_file(install / manifest.value("entrypoint", component))) return false;
     if (asset.empty()) return true;
@@ -195,6 +237,14 @@ bool build_matches(const fs::path& install, const std::string& asset) {
 
 class StrataOps : public BackendOps {
 public:
+    bool has_derived_artifacts() const override { return true; }
+
+    void remove_derived_artifacts(const ModelInfo& info,
+                                  const std::vector<ModelInfo>& others) const override {
+        strata::cache::remove(utils::path_from_utf8(utils::get_cache_dir()) / "strata",
+                              info, others);
+    }
+
     ConfigChangeEffects config_change_effects(const json& changes) const override {
         const bool runtime_changed = changes.contains("runtime");
         return {runtime_changed, runtime_changed};
@@ -289,7 +339,8 @@ public:
                 BackendUtils::find_external_backend_binary("strata", backend).empty()) {
                 const std::string arch = detected_arch(backend);
                 if ((arch == "gfx1150" && selected_runtime() != "inkling") ||
-                    (arch == "gfx1103" && selected_runtime() == "qwen")) continue;
+                    (arch == "gfx1103" &&
+                     (selected_runtime() == "qwen" || selected_runtime() == "qwen4-lite"))) continue;
             }
             if (system_info.at("recipes").at("strata").at("backends").at(backend)
                     .value("state", "") == "action_required") continue;
@@ -345,6 +396,35 @@ public:
 
 namespace strata {
 
+std::string feed_asset_release(const std::string& version, const std::string& url) {
+    const std::string prefix = "https://github.com/Niko1221/Strata/releases/download/";
+    if (utils::is_safe_path_component(url)) return version;
+    if (url.compare(0, prefix.size(), prefix) != 0) {
+        throw std::invalid_argument("Invalid Strata feed asset URL: " + url);
+    }
+    const auto slash = url.find('/', prefix.size());
+    if (slash == std::string::npos ||
+        !utils::is_safe_path_component(url.substr(prefix.size(), slash - prefix.size())) ||
+        !utils::is_safe_path_component(url.substr(slash + 1))) {
+        throw std::invalid_argument("Invalid Strata feed asset URL: " + url);
+    }
+    return url.substr(prefix.size(), slash - prefix.size());
+}
+
+std::string program_for_selection(const std::string& executable, const json& selection) {
+    if (selection.value("family", std::string()) != "qwen4" ||
+        selection.value("format", std::string()) != "gguf") {
+        return executable;
+    }
+    fs::path path = utils::path_from_utf8(executable);
+    path.replace_filename("strata" + path.extension().string());
+    if (!fs::is_regular_file(path)) {
+        throw std::runtime_error(
+            "Strata Qwen4 GGUF requires the 'strata' program bundled with 'strata-q4-lite'");
+    }
+    return utils::path_to_utf8(path);
+}
+
 double streaming_memory_pool_gb(const json& devices, const std::vector<std::string>& backends,
                                 double system_ram_gb, bool assume_dgpu_gtt) {
     const auto allowed = [&](const std::string& backend) {
@@ -386,6 +466,15 @@ std::string engine_asset(const std::string& target, const std::string& backend,
         variant = arch == "sm_120" || arch == "sm_121" ? "cuda-cuda13" : "cuda-cuda12";
     } else if (backend == "sycl" && target == "linux-x86_64") {
         variant = "sycl";
+    } else if (backend == "rocm" && family == "ling32") {
+        if (arch == "gfx1030" || arch == "gfx1031" || arch == "gfx1032" ||
+            arch == "gfx1100" || arch == "gfx1101" || arch == "gfx1102" ||
+            arch == "gfx1103" || arch == "gfx1150" || arch == "gfx1151" ||
+            arch == "gfx1200" || arch == "gfx1201") {
+            variant = "";
+        } else {
+            throw std::invalid_argument("Unsupported Strata AMD GPU: " + arch);
+        }
     } else if (backend == "rocm") {
         if ((arch == "gfx1150" && family != "inkling") ||
             (arch == "gfx1103" && family != "hy4" && family != "inkling")) {
@@ -407,9 +496,14 @@ std::string engine_asset(const std::string& target, const std::string& backend,
     } else {
         throw std::invalid_argument("Unsupported Strata backend: " + backend);
     }
-    const std::string prefix = family == "hy4" || family == "inkling" ? "strata-" + family + "-" :
+    const std::string prefix = family == "qwen4-lite" ? "strata-q4-lite-" :
+        family == "ling32" ? "strata-ling32-" :
+        family == "hy4" || family == "inkling" ? "strata-" + family + "-" :
         "strata-engine-";
-    return select_asset(assets, prefix, "-" + target + "-" + variant + ".tar.gz");
+    const std::string suffix = family == "ling32" && backend == "rocm" ?
+        "-" + target + "-hip.tar.gz" :
+        "-" + target + "-" + variant + ".tar.gz";
+    return select_asset(assets, prefix, suffix);
 }
 
 std::vector<BackendAsset> additional_assets(const std::string& backend, const std::string&) {
@@ -443,7 +537,8 @@ json checkpoint_selection(const std::string& checkpoint) {
 void validate_options(int ctx_size, const std::string& custom_args, int parallel, bool embedded_mtp,
                       const std::string& family) {
     if (ctx_size < 256) throw std::invalid_argument("Strata context size must be at least 256");
-    const int max_parallel = family == "inkling" ? 64 : family == "hy4" ? 1 : 8;
+    const int max_parallel = family == "inkling" ? 64 :
+        family == "hy4" || family == "ling32" ? 1 : 8;
     if (parallel < 1 || parallel > max_parallel) {
         throw std::invalid_argument("Strata " + family + " parallel slots must be between 1 and " +
                                     std::to_string(max_parallel));
@@ -483,10 +578,13 @@ const BackendSpec* spec() {
         BackendSpec spec(descriptor.recipe, binary, StrataServer::get_install_params, false, build_matches);
         spec.additional_assets_fn = additional_assets;
         spec.asset_hash_fn = asset_hash;
+        spec.asset_release_fn = asset_release;
         return spec;
     };
     static const std::map<std::string, BackendSpec> specs{
-        {"qwen", make("strata")}, {"hy4", make("strata-hy4")}, {"inkling", make("strata-inkling")}};
+        {"qwen", make("strata")}, {"qwen4-lite", make("strata-q4-lite")},
+        {"ling32", make("strata-ling32")},
+        {"hy4", make("strata-hy4")}, {"inkling", make("strata-inkling")}};
     return &specs.at(selected_runtime());
 }
 
@@ -511,6 +609,13 @@ InstallParams StrataServer::get_install_params(const std::string& backend, const
 
 void StrataServer::load(const std::string& model_name, const ModelInfo& model_info,
                         const RecipeOptions& options, bool /*do_not_upgrade*/) {
+    const ModelInfo current = model_manager_->get_model_info(model_name);
+    if (!current.downloaded || current.checkpoint() != model_info.checkpoint() ||
+        current.resolved_path() != model_info.resolved_path() ||
+        model_info.resolved_path().empty() ||
+        !fs::exists(utils::path_from_utf8(model_info.resolved_path()))) {
+        throw ConfigurationException("Strata model changed or was deleted before loading");
+    }
     const auto error = strata::ops()->validate_load(model_info);
     if (!error.empty()) throw std::invalid_argument(error);
     const std::string gguf = model_info.resolved_path();
@@ -541,8 +646,12 @@ void StrataServer::load(const std::string& model_name, const ModelInfo& model_in
     if (drafting != "auto" && drafting != "mtp" && drafting != "dflash2" && drafting != "off") {
         throw std::invalid_argument("Strata drafting must be auto, mtp, dflash2 or off");
     }
-    if ((family == "hy4" || family == "inkling") && (drafting == "mtp" || drafting == "dflash2")) {
+    if ((family == "hy4" || family == "inkling" || family == "ling32") &&
+        (drafting == "mtp" || drafting == "dflash2")) {
         throw std::invalid_argument("Strata " + family + " uses its built-in drafter; select auto or off");
+    }
+    if (family == "qwen4" && drafting == "dflash2") {
+        throw std::invalid_argument("Strata Qwen4-lite uses its native MTP sidecar; select auto, mtp or off");
     }
     const auto installed = strata::ops()->check_install(backend, true);
     if (installed.error == "Installed Strata build does not match 'strata.runtime'.") {
@@ -553,7 +662,8 @@ void StrataServer::load(const std::string& model_name, const ModelInfo& model_in
     } else if (!installed.installed) {
         throw std::runtime_error(installed.error);
     }
-    const std::string executable = BackendUtils::get_backend_binary_path(*strata::spec(), backend);
+    const std::string executable = strata::program_for_selection(
+        BackendUtils::get_backend_binary_path(*strata::spec(), backend), selection);
     const fs::path install = utils::path_from_utf8(BackendUtils::get_install_directory("strata", backend));
     const fs::path control = install / "control";
     const std::string python = utils::path_to_utf8(control / python_binary());
@@ -576,12 +686,8 @@ void StrataServer::load(const std::string& model_name, const ModelInfo& model_in
     if (!std::getline(version_file, version) || !utils::is_safe_path_component(version)) {
         throw std::runtime_error("Cannot read the installed Strata version");
     }
-    const fs::path cache = utils::path_from_utf8(utils::get_cache_dir()) / "strata" / backend / version / "packs" /
-        std::to_string(std::hash<std::string>{}(gguf + (fs::is_regular_file(utils::path_from_utf8(gguf))
-            ? std::to_string(fs::file_size(utils::path_from_utf8(gguf))) +
-              std::to_string(static_cast<long long>(
-                  fs::last_write_time(utils::path_from_utf8(gguf)).time_since_epoch().count()))
-            : "")));
+    const fs::path cache = utils::path_from_utf8(utils::get_cache_dir()) / "strata" /
+        backend / version / "packs" / strata::cache::key(gguf);
     const fs::path request_path = runtime / "prepare.json";
     utils::JsonUtils::save_to_file({
         {"selection", selection}, {"paths", model_info.resolved_paths},
@@ -598,6 +704,11 @@ void StrataServer::load(const std::string& model_name, const ModelInfo& model_in
     {
         static std::mutex preparation_mutex;
         std::lock_guard<std::mutex> lock(preparation_mutex);
+        strata::cache::record(cache, model_info);
+        const fs::path draft = cache.parent_path().parent_path() / "dflash2";
+        const fs::path mtp = utils::path_from_utf8(utils::get_cache_dir()) / "strata" / "mtp" / version;
+        const bool draft_existed = fs::exists(fs::symlink_status(draft));
+        const bool mtp_existed = fs::exists(fs::symlink_status(mtp));
         const fs::path prepare_script = control / "strata_prepare.py";
         fs::copy_file(utils::path_from_utf8(utils::get_resource_path("resources/strata_prepare.py")),
                       prepare_script, fs::copy_options::overwrite_existing);
@@ -606,12 +717,14 @@ void StrataServer::load(const std::string& model_name, const ModelInfo& model_in
                      "--control", utils::path_to_utf8(control), "--request", utils::path_to_utf8(request_path)},
             [](const std::string& line) { LOG(INFO, "Strata") << line << std::endl; return true; },
             control.string(), 3600);
+        strata::cache::record_new_shared(draft, draft_existed);
+        strata::cache::record_new_shared(mtp, mtp_existed);
         if (result != 0) throw std::runtime_error("Strata model preparation failed: " + std::to_string(result));
     }
     ServerCommand command;
     command.program = python;
     command.port = choose_port();
-    if (family != "hy4" && family != "inkling") {
+    if (family != "hy4" && family != "inkling" && family != "ling32") {
         // Control's pre-load cache estimate bypasses the engine's PLE-release policy.
         command.env.emplace_back("STRATA_NO_AUTO_CONVERSATION_CACHE", "1");
         command.env.emplace_back("STRATA_PLE_AUTO_RAM", "0");

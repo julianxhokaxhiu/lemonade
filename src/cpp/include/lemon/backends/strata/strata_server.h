@@ -28,6 +28,8 @@ private:
 namespace strata {
 std::string engine_asset(const std::string& platform, const std::string& backend,
                          const std::string& arch, const json& assets, const std::string& family = "qwen");
+std::string feed_asset_release(const std::string& version, const std::string& url);
+std::string program_for_selection(const std::string& executable, const json& selection);
 std::vector<BackendAsset> additional_assets(const std::string& backend, const std::string& version);
 json checkpoint_selection(const std::string& checkpoint);
 double streaming_memory_pool_gb(const json& devices, const std::vector<std::string>& backends,
