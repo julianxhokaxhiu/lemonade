@@ -108,6 +108,14 @@ public:
         (void)info;
     }
 
+    virtual bool has_derived_artifacts() const { return false; }
+
+    virtual void remove_derived_artifacts(const ModelInfo& info,
+                                          const std::vector<ModelInfo>& other_models) const {
+        (void)info;
+        (void)other_models;
+    }
+
     // Add automatic overridable options before exposing/passing to a backend.
     // Managed arguments (model paths/ports) do not belong here. Default: none.
     virtual void resolve_runtime_options(const ModelInfo& info, RecipeOptions& options) const {

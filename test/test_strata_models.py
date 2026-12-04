@@ -16,6 +16,364 @@ SPEC.loader.exec_module(bridge)
 
 
 class StrataModelsTest(unittest.TestCase):
+    def test_qwen4_gguf_preparation(self):
+        class AcquisitionRefused(RuntimeError):
+            pass
+
+        family = SimpleNamespace(
+            ARCH="qwen4exp_q4_lite",
+            GGUF_BUILDS=("UD-Q4_K_XL", "UD-Q5_K_XL", "UD-Q6_K_XL", "UD-Q8_K_XL"),
+            GGUF_PROFILE_FILE="expert-profile-40x256.bin",
+            GGUF_MTP_RT="mtp-rt",
+            GGUF_MTP_CHAIN=(
+                "tools/mtp_fetch.py",
+                "tools/mtp_pack.py",
+                "tools/mtp_rt.py",
+            ),
+            GGUF_MTP_WORKDIR="mtp-bf16",
+            GGUF_MTP_PACKED="mtp-q8_0.gguf",
+            MTP_REPO="Qwen/Qwen4-35B-A3B",
+            HF_REVISION="hf-revision",
+            TOKENIZER_DIR="tokenizer",
+            TOKENIZER_FILE="tokenizer.json",
+            CHAT_TEMPLATE_FILE="chat_template.jinja",
+            MTP_CONFIG_KEY="qwen4_mtp",
+            MTP_MODE_KEY="qwen4_mtp_mode",
+            gguf_engine_args=lambda trunk, ple, **kwargs: [
+                "--native",
+                str(trunk),
+                "--ple-gguf",
+                str(ple),
+                "--max-context",
+                str(kwargs["ctx"]),
+            ],
+            model_key=lambda build: f"qwen4-35b-a3b-{build.lower()}",
+            write_uniform_profile=lambda path: path.write_text(
+                "profile", encoding="utf-8"
+            ),
+        )
+        setup = SimpleNamespace(
+            FAMILIES={},
+            OWN_PATH_FAMILIES={},
+            ROOT=None,
+            acquisition=SimpleNamespace(AcquisitionRefused=AcquisitionRefused),
+            qwen4_gguf_prepare=Mock(),
+            run=Mock(),
+            qwen4_tokenizer_dir=lambda model, out, engine, data: out,
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            setup.ROOT = root / "control"
+            cache = root / "cache"
+            trunk = cache / "trunk40.gguf"
+            mtp = cache / "mtp-rt"
+            setup.qwen4_gguf_prepare.return_value = trunk
+            for name in family.GGUF_MTP_CHAIN:
+                tool = setup.ROOT / name
+                tool.parent.mkdir(parents=True, exist_ok=True)
+                tool.write_text("", encoding="utf-8")
+
+            def prepare_mtp_runtime(command):
+                if Path(command[1]).name == "mtp_rt.py":
+                    runtime = Path(command[command.index("--out") + 1])
+                    runtime.mkdir(parents=True, exist_ok=True)
+                    (runtime / "dense.bin").write_text("runtime", encoding="utf-8")
+
+            setup.run.side_effect = prepare_mtp_runtime
+            paths = {}
+            for role, filename in (
+                ("main", "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"),
+                ("shard_2", "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"),
+                ("tokenizer_json", "tokenizer.json"),
+                ("tokenizer_config", "tokenizer_config.json"),
+                ("chat_template", "chat_template.jinja"),
+                ("generation_config", "generation_config.json"),
+            ):
+                path = root / filename
+                path.write_text(role, encoding="utf-8")
+                paths[role] = str(path)
+            request = {
+                "backend": "rocm",
+                "context": 32768,
+                "parallel": 1,
+                "paths": paths,
+                "output": str(root),
+                "cache": str(cache),
+                "offline": False,
+                "executable": str(root / "strata"),
+                "name": "Qwen4 GGUF",
+                "args": [],
+                "config": str(root / "config.json"),
+                "drafting": "auto",
+                "selection": {
+                    "family": "qwen4",
+                    "model": "UD-Q4_K_XL",
+                    "format": "gguf",
+                    "backends": ["rocm"],
+                },
+            }
+            with patch.dict(
+                sys.modules, {"strata_control": SimpleNamespace(qwen4_family=family)}
+            ):
+                bridge.prepare(setup, root, request)
+            config = json.loads(Path(request["config"]).read_text(encoding="utf-8"))
+            self.assertEqual(config["arch"], "qwen4exp_q4_lite")
+            self.assertEqual(config["model_name"], "qwen4-35b-a3b-ud-q4_k_xl")
+            self.assertEqual(config["backend"], "hip")
+            self.assertEqual(config["args"][0:2], ["--native", str(trunk)])
+            self.assertEqual(config["args"][3], paths["shard_2"])
+            self.assertEqual(config["qwen4_mtp"], str(mtp))
+            self.assertEqual(config["qwen4_mtp_mode"], "auto")
+            setup.qwen4_gguf_prepare.assert_called_once_with(
+                cache, Path(paths["main"]), cache, "UD-Q4_K_XL"
+            )
+            self.assertEqual(setup.run.call_count, 3)
+            fetch_command = setup.run.call_args_list[0].args[0]
+            self.assertEqual(fetch_command[0], sys.executable)
+            self.assertEqual(Path(fetch_command[1]).name, "mtp_fetch.py")
+            self.assertNotIn("-I", fetch_command)
+            self.assertIn(
+                "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/hf-revision/",
+                fetch_command,
+            )
+            for quant, ple_quant in (
+                ("UD-Q5_K_XL", "UD-Q5_K_XL"),
+                ("UD-Q6_K_XL", "UD-Q6_K_XL"),
+                ("UD-Q8_K_XL", "UD-Q6_K_XL"),
+            ):
+                with self.subTest(quant=quant):
+                    request["selection"]["model"] = quant
+                    request["paths"]["main"] = str(root / f"{quant}-shard1.gguf")
+                    request["paths"]["shard_2"] = str(root / f"{ple_quant}-shard2.gguf")
+                    with patch.dict(
+                        sys.modules,
+                        {"strata_control": SimpleNamespace(qwen4_family=family)},
+                    ):
+                        bridge.prepare(setup, root, request)
+                    config = json.loads(
+                        Path(request["config"]).read_text(encoding="utf-8")
+                    )
+                    self.assertEqual(
+                        config["model_name"], f"qwen4-35b-a3b-{quant.lower()}"
+                    )
+                    self.assertEqual(config["args"][3], request["paths"]["shard_2"])
+                    self.assertEqual(config["qwen4_mtp"], str(mtp))
+                    setup.qwen4_gguf_prepare.assert_called_with(
+                        cache, Path(request["paths"]["main"]), cache, quant
+                    )
+            self.assertEqual(setup.run.call_count, 3)
+
+            for quant, backends in bridge.QWEN4_EXTRA_GGUF_BACKENDS.items():
+                with self.subTest(quant=quant):
+                    request["selection"]["model"] = quant
+                    request["name"] = f"Qwen4-35B-A3B-{quant}-Strata"
+                    request["paths"]["main"] = str(root / f"{quant}-shard1.gguf")
+                    request["paths"]["shard_2"] = str(root / f"{quant}-ple.gguf")
+                    with patch.dict(
+                        sys.modules,
+                        {"strata_control": SimpleNamespace(qwen4_family=family)},
+                    ):
+                        bridge.prepare(setup, root, request)
+                    config = json.loads(
+                        Path(request["config"]).read_text(encoding="utf-8")
+                    )
+                    self.assertIn("rocm", backends)
+                    self.assertEqual(config["model_name"], "qwen4-35b-a3b-ud-q4_k_xl")
+                    self.assertEqual(config["aliases"], [request["name"]])
+                    self.assertEqual(config["args"][3], request["paths"]["shard_2"])
+                    self.assertEqual(config["qwen4_mtp"], str(mtp))
+                    setup.qwen4_gguf_prepare.assert_called_with(
+                        cache, Path(request["paths"]["main"]), cache, "UD-Q4_K_XL"
+                    )
+
+            request["backend"] = "sycl"
+            request["selection"]["backends"] = ["sycl"]
+            request["selection"]["model"] = "UD-IQ2_M"
+            with patch.dict(
+                sys.modules, {"strata_control": SimpleNamespace(qwen4_family=family)}
+            ):
+                with self.assertRaisesRegex(ValueError, "Unsupported.*sycl.*UD-IQ2_M"):
+                    bridge.prepare(setup, root, request)
+                request["selection"]["model"] = "BF16"
+                with self.assertRaisesRegex(ValueError, "Unsupported.*BF16"):
+                    bridge.prepare(setup, root, request)
+                for backend in ("cuda", "rocm", "sycl"):
+                    request["backend"] = backend
+                    request["selection"]["backends"] = [backend]
+                    for quant in ("UD-IQ1_M", "UD-IQ1_S", "UD-IQ2_XS", "UD-IQ2_XXS"):
+                        with self.subTest(backend=backend, quant=quant):
+                            request["selection"]["model"] = quant
+                            with self.assertRaisesRegex(
+                                ValueError, f"Unsupported.*{quant}"
+                            ):
+                                bridge.prepare(setup, root, request)
+
+    def test_qwen4_gguf_requested_mtp_fails_if_control_refuses_preparation(self):
+        class AcquisitionRefused(RuntimeError):
+            pass
+
+        family = SimpleNamespace(
+            ARCH="qwen4exp_q4_lite",
+            GGUF_BUILDS=("UD-Q4_K_XL",),
+            GGUF_PROFILE_FILE="expert-profile-40x256.bin",
+            GGUF_MTP_RT="mtp-rt",
+            GGUF_MTP_CHAIN=(
+                "tools/mtp_fetch.py",
+                "tools/mtp_pack.py",
+                "tools/mtp_rt.py",
+            ),
+            GGUF_MTP_WORKDIR="mtp-bf16",
+            GGUF_MTP_PACKED="mtp-q8_0.gguf",
+            MTP_REPO="Qwen/Qwen4-35B-A3B",
+            HF_REVISION="hf-revision",
+            TOKENIZER_DIR="tokenizer",
+            TOKENIZER_FILE="tokenizer.json",
+            CHAT_TEMPLATE_FILE="chat_template.jinja",
+            MTP_CONFIG_KEY="qwen4_mtp",
+            MTP_MODE_KEY="qwen4_mtp_mode",
+            gguf_engine_args=lambda *_, **__: ["--native", "trunk.gguf"],
+            model_key=lambda build: f"qwen4-35b-a3b-{build.lower()}",
+            write_uniform_profile=lambda path: path.write_text(
+                "profile", encoding="utf-8"
+            ),
+        )
+        setup = SimpleNamespace(
+            FAMILIES={},
+            OWN_PATH_FAMILIES={},
+            ROOT=None,
+            acquisition=SimpleNamespace(AcquisitionRefused=AcquisitionRefused),
+            qwen4_gguf_prepare=Mock(return_value=Path("trunk.gguf")),
+            run=Mock(side_effect=AcquisitionRefused("bundled Python is out of date")),
+            qwen4_tokenizer_dir=lambda model, out, engine, data: out,
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            setup.ROOT = root / "control"
+            for name in family.GGUF_MTP_CHAIN:
+                tool = setup.ROOT / name
+                tool.parent.mkdir(parents=True, exist_ok=True)
+                tool.write_text("", encoding="utf-8")
+            cache = root / "cache"
+            paths = {}
+            for role, filename in (
+                ("main", "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"),
+                ("shard_2", "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"),
+                ("tokenizer_json", "tokenizer.json"),
+                ("tokenizer_config", "tokenizer_config.json"),
+                ("chat_template", "chat_template.jinja"),
+                ("generation_config", "generation_config.json"),
+            ):
+                path = root / filename
+                path.write_text(role, encoding="utf-8")
+                paths[role] = str(path)
+            request = {
+                "backend": "rocm",
+                "context": 32768,
+                "parallel": 1,
+                "paths": paths,
+                "output": str(root),
+                "cache": str(cache),
+                "offline": False,
+                "executable": str(root / "strata"),
+                "name": "Qwen4 GGUF",
+                "args": [],
+                "config": str(root / "config.json"),
+                "drafting": "mtp",
+                "selection": {
+                    "family": "qwen4",
+                    "model": "UD-Q4_K_XL",
+                    "format": "gguf",
+                    "backends": ["rocm"],
+                },
+            }
+            with patch.dict(
+                sys.modules, {"strata_control": SimpleNamespace(qwen4_family=family)}
+            ):
+                with self.assertRaisesRegex(
+                    RuntimeError, "MTP was requested but could not be prepared"
+                ):
+                    bridge.prepare(setup, root, request)
+            self.assertEqual(setup.run.call_count, 1)
+
+    def test_qwen4_native_preparation(self):
+        family = SimpleNamespace(
+            ARCH="qwen4exp_q4_lite",
+            TOKENIZER_DIR="tokenizer",
+            TOKENIZER_FILE="tokenizer.json",
+            CHAT_TEMPLATE_FILE="chat_template.jinja",
+            MTP_CONFIG_KEY="qwen4_mtp",
+            MTP_MODE_KEY="qwen4_mtp_mode",
+            build_of_file=lambda path: (
+                "Compact" if path.name == "Qwen4-35B-A3B-Compact.strata" else None
+            ),
+            engine_args=lambda model, ple, ctx, backend: [
+                "--model",
+                str(model),
+                "--ple-gguf",
+                str(ple),
+                "--max-ctx",
+                str(ctx),
+            ],
+            model_key=lambda build: f"qwen4-35b-a3b-{build.lower()}",
+        )
+        setup = SimpleNamespace(
+            FAMILIES={},
+            OWN_PATH_FAMILIES={},
+            qwen4_tokenizer_dir=lambda model, out, engine, data: out,
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            paths = {}
+            for role, filename in (
+                ("main", "Qwen4-35B-A3B-Compact.strata"),
+                ("ple", "Qwen4-35B-A3B-PLE-Q4.gguf"),
+                ("mtp", "Qwen4-35B-A3B-MTP.strata"),
+                ("tokenizer_json", "tokenizer.json"),
+                ("tokenizer_config", "tokenizer_config.json"),
+                ("chat_template", "chat_template.jinja"),
+                ("generation_config", "generation_config.json"),
+            ):
+                path = root / filename
+                path.write_text(role, encoding="utf-8")
+                paths[role] = str(path)
+            request = {
+                "backend": "rocm",
+                "context": 32768,
+                "parallel": 1,
+                "paths": paths,
+                "output": str(root),
+                "cache": str(root / "cache"),
+                "offline": True,
+                "executable": str(root / "strata-q4-lite"),
+                "name": "Qwen4 compact",
+                "args": [],
+                "config": str(root / "config.json"),
+                "drafting": "auto",
+                "selection": {
+                    "family": "qwen4",
+                    "model": "Compact",
+                    "backends": ["rocm"],
+                },
+            }
+            with patch.dict(
+                sys.modules, {"strata_control": SimpleNamespace(qwen4_family=family)}
+            ):
+                bridge.prepare(setup, root, request)
+            config = json.loads(Path(request["config"]).read_text(encoding="utf-8"))
+            self.assertEqual(config["arch"], "qwen4exp_q4_lite")
+            self.assertEqual(config["model_name"], "qwen4-35b-a3b-compact")
+            self.assertEqual(config["backend"], "hip")
+            self.assertEqual(config["args"][0:2], ["--model", paths["main"]])
+            self.assertEqual(config["args"][3], paths["ple"])
+            self.assertEqual(config["qwen4_mtp"], paths["mtp"])
+            self.assertEqual(config["qwen4_mtp_mode"], "auto")
+            self.assertEqual(
+                (root / "cache" / "tokenizer-hf" / "tokenizer.json").read_text(
+                    encoding="utf-8"
+                ),
+                "tokenizer_json",
+            )
+
     def test_preparation(self):
         setup = SimpleNamespace(
             FAMILIES={"qwen": {"name": "qwen3.8-flash-next"}},
@@ -372,7 +730,7 @@ class StrataModelsTest(unittest.TestCase):
                 "parallel": 1,
                 "drafting": "auto",
                 "offline": False,
-                "version": "v0.2.24",
+                "version": "v0.2.26",
             }
             cfg = {"backend": "cuda", "model_name": "qwen3.8-flash-next-iq3_s"}
             args = ["--pack", "cache/packs/model"]
@@ -382,7 +740,7 @@ class StrataModelsTest(unittest.TestCase):
             fetch.ensure_for.assert_called_once()
             self.assertEqual(
                 fetch.ensure_for.call_args.kwargs["feed"],
-                "https://github.com/Niko1221/Strata/releases/download/v0.2.24/strata-feed.json",
+                "https://github.com/Niko1221/Strata/releases/download/v0.2.26/strata-feed.json",
             )
             mtp.assert_not_called()
             self.assertNotIn("--mtp", args)
@@ -443,6 +801,56 @@ class StrataModelsTest(unittest.TestCase):
                 self.assertEqual(set(sources), set(revisions))
             else:
                 self.assertEqual(len(row["strata"]["revision"]), 40)
+
+        for quant, ple_quant in (
+            ("UD-Q5_K_XL", "UD-Q5_K_XL"),
+            ("UD-Q6_K_XL", "UD-Q6_K_XL"),
+            ("UD-Q8_K_XL", "UD-Q6_K_XL"),
+        ):
+            with self.subTest(quant=quant):
+                row = registry[f"Qwen4-35B-A3B-{quant}-Strata"]
+                self.assertEqual(row["strata"]["model"], quant)
+                self.assertEqual(row["strata"]["format"], "gguf")
+                self.assertEqual(row["strata"]["backends"], ["cuda", "rocm", "sycl"])
+                self.assertEqual(
+                    row["checkpoints"]["main"],
+                    f"unsloth/Qwen4-35B-A3B-GGUF:{quant}/Qwen4-35B-A3B-{quant}-00001-of-00002.gguf",
+                )
+                self.assertEqual(
+                    row["checkpoints"]["shard_2"],
+                    f"unsloth/Qwen4-35B-A3B-GGUF:{ple_quant}/Qwen4-35B-A3B-{ple_quant}-00002-of-00002.gguf",
+                )
+                self.assertEqual(
+                    row["strata"]["revisions"]["shard_2"],
+                    "85a51187d937d87d799be9a10fa30732ee31432c",
+                )
+                self.assertIn("mtp", row["labels"])
+
+        for quant in ("UD-IQ1_M", "UD-IQ1_S", "UD-IQ2_XS", "UD-IQ2_XXS"):
+            with self.subTest(quant=quant):
+                self.assertNotIn(f"Qwen4-35B-A3B-{quant}-Strata", registry)
+
+        for quant, backends in bridge.QWEN4_EXTRA_GGUF_BACKENDS.items():
+            with self.subTest(quant=quant):
+                row = registry[f"Qwen4-35B-A3B-{quant}-Strata"]
+                if quant in ("UD-Q5_K_M", "UD-Q5_K_S"):
+                    ple_quant = "UD-Q5_K_XL"
+                elif quant in ("UD-Q6_K", "Q8_0"):
+                    ple_quant = "UD-Q6_K_XL"
+                else:
+                    ple_quant = "UD-Q4_K_XL"
+                self.assertEqual(row["strata"]["model"], quant)
+                self.assertEqual(row["strata"]["backends"], list(backends))
+                self.assertTrue(row["suggested"])
+                self.assertEqual(
+                    row["checkpoints"]["main"],
+                    f"unsloth/Qwen4-35B-A3B-GGUF:{quant}/Qwen4-35B-A3B-{quant}-00001-of-00002.gguf",
+                )
+                self.assertEqual(
+                    row["checkpoints"]["shard_2"],
+                    f"unsloth/Qwen4-35B-A3B-GGUF:{ple_quant}/Qwen4-35B-A3B-{ple_quant}-00002-of-00002.gguf",
+                )
+                self.assertIn("mtp", row["labels"])
 
         qwen36 = [row for row in models if row["strata"]["family"] == "qwen36"]
         self.assertEqual(

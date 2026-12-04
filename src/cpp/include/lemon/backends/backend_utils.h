@@ -69,6 +69,8 @@ namespace lemon::backends {
         AdditionalAssetsFn additional_assets_fn = nullptr;
         using AssetHashFn = std::string(*)(const std::string& version, const std::string& filename);
         AssetHashFn asset_hash_fn = nullptr;
+        using AssetReleaseFn = std::string(*)(const std::string& version, const std::string& filename);
+        AssetReleaseFn asset_release_fn = nullptr;
 
         using BuildMatchesFn = bool(*)(const std::filesystem::path&, const std::string& asset);
         BuildMatchesFn build_matches;

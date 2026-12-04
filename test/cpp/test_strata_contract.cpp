@@ -29,6 +29,34 @@ void check(const char* message, bool ok) {
 
 int main() {
     namespace strata = lemon::backends::strata;
+    const auto program_dir = std::filesystem::temp_directory_path() /
+        ("strata-program-" + std::to_string(std::random_device{}()));
+    std::filesystem::create_directories(program_dir);
+#ifdef _WIN32
+    const std::string engine_extension = ".exe";
+#else
+    const std::string engine_extension;
+#endif
+    const auto q4_program = program_dir / ("strata-q4-lite" + engine_extension);
+    const auto gguf_program = program_dir / ("strata" + engine_extension);
+    std::ofstream(q4_program) << "q4-lite";
+    std::ofstream(gguf_program) << "strata";
+    const lemon::json qwen4_ready = {{"family", "qwen4"}, {"format", "ready"}};
+    const lemon::json qwen4_gguf = {{"family", "qwen4"}, {"format", "gguf"}};
+    check("Qwen4 native tiers select the standalone Qwen4-lite program",
+          std::filesystem::path(strata::program_for_selection(q4_program.string(), qwen4_ready)) ==
+              q4_program);
+    check("Qwen4 GGUF selects Strata's classic engine from the same component",
+          std::filesystem::path(strata::program_for_selection(q4_program.string(), qwen4_gguf)) ==
+              gguf_program);
+    std::filesystem::remove(gguf_program);
+    try {
+        strata::program_for_selection(q4_program.string(), qwen4_gguf);
+        check("Missing classic Strata program fails explicitly for Qwen4 GGUF", false);
+    } catch (const std::runtime_error&) {
+        check("Missing classic Strata program fails explicitly for Qwen4 GGUF", true);
+    }
+    std::filesystem::remove_all(program_dir);
     const auto strata_effects = strata::ops()->config_change_effects({{"runtime", "inkling"}});
     check("Strata runtime changes request unloading and model cache invalidation",
           strata_effects.unload_models && strata_effects.invalidate_models_cache);
@@ -112,6 +140,24 @@ int main() {
         {"strata-engine-9.8.7-windows-x86_64-hip-rdna3.tar.gz", "sha256:" + std::string(64, 'a')},
         {"strata-hy4-9.8.6-windows-x86_64-hip-strix.tar.gz", "sha256:" + std::string(64, 'b')},
         {"strata-inkling-9.8.7-windows-x86_64-hip-strix.tar.gz", "sha256:" + std::string(64, 'c')}};
+    const lemon::json qwen4_assets = {
+        {"strata-q4-lite-0.1.74-windows-x86_64-cuda-cuda12.tar.gz",
+         "sha256:" + std::string(64, 'd')}};
+    check("Qwen4-lite selects its official component package",
+          strata::engine_asset("windows-x86_64", "cuda", "sm_89", qwen4_assets, "qwen4-lite") ==
+              "strata-q4-lite-0.1.74-windows-x86_64-cuda-cuda12.tar.gz");
+    check("Strata feed resolves an engine published in an earlier release",
+          strata::feed_asset_release("v0.2.28",
+              "https://github.com/Niko1221/Strata/releases/download/v0.2.26/strata-q4-lite.tar.gz") ==
+              "v0.2.26");
+    check("Strata feed resolves relative assets in the pinned release",
+          strata::feed_asset_release("v0.2.28", "strata-q4-lite.tar.gz") == "v0.2.28");
+    try {
+        strata::feed_asset_release("v0.2.28", "https://example.com/v0.2.26/strata-q4-lite.tar.gz");
+        check("Strata feed rejects foreign asset URLs", false);
+    } catch (const std::invalid_argument&) {
+        check("Strata feed rejects foreign asset URLs", true);
+    }
     for (const std::string family : {"hy4", "inkling"}) {
         check("Shape engines select their own Strix Halo packages rather than Qwen",
               strata::engine_asset("windows-x86_64", "rocm", "gfx1151", shape_assets, family) ==
@@ -139,6 +185,36 @@ int main() {
           strata::checkpoint_selection(flash_checkpoint).at("family") == "qwen");
     const auto catalog = lemon::utils::JsonUtils::load_from_file(
         lemon::utils::get_resource_path("resources/server_models.json"));
+    for (const std::string name : {
+             "Qwen4-35B-A3B-Compact-Strata",
+             "Qwen4-35B-A3B-Balanced-Strata",
+             "Qwen4-35B-A3B-Ultra-Strata"}) {
+        lemon::ModelInfo info;
+        const auto& row = catalog.at(name);
+        info.checkpoints["main"] = row.at("checkpoints").at("main").get<std::string>();
+        check("Qwen4 Strata tiers resolve their full catalog metadata",
+              strata::checkpoint_selection(info.checkpoint()) == row.at("strata") &&
+              strata::ops()->checkpoint_revision(info, "main") == row.at("strata").at("revision"));
+    }
+    for (const std::string name : {
+             "Qwen4-35B-A3B-UD-Q4_K_XL-Strata",
+             "Qwen4-35B-A3B-UD-IQ4_XS-Strata",
+             "Qwen4-35B-A3B-UD-IQ3_XXS-Strata",
+             "Qwen4-35B-A3B-UD-Q5_K_XL-Strata",
+             "Qwen4-35B-A3B-UD-Q6_K_XL-Strata",
+             "Qwen4-35B-A3B-UD-Q8_K_XL-Strata"}) {
+        lemon::ModelInfo info;
+        const auto& row = catalog.at(name);
+        info.checkpoints["main"] = row.at("checkpoints").at("main").get<std::string>();
+        const auto selection = strata::checkpoint_selection(info.checkpoint());
+        check("Qwen4 Strata GGUF variants resolve their format and independent revisions",
+              selection.value("family", "") == "qwen4" &&
+              selection.value("format", "") == "gguf" &&
+              strata::ops()->checkpoint_revision(info, "main") ==
+                  selection.at("revisions").at("main") &&
+              strata::ops()->checkpoint_revision(info, "shard_2") ==
+                  selection.at("revisions").at("shard_2"));
+    }
     for (const auto& row : catalog) {
         if (row.value("recipe", "") != "strata") continue;
         const std::string family = row.at("strata").at("family");
@@ -235,9 +311,11 @@ int main() {
     } catch (const std::invalid_argument&) {
         check("Inkling supports 64 concurrent slots", false);
     }
-    for (const std::string family : {"qwen", "hy4", "inkling"}) {
+    for (const std::string family : {"qwen", "qwen4", "ling32", "hy4", "inkling"}) {
         try {
-            strata::validate_options(32768, "", family == "qwen" ? 9 : family == "hy4" ? 2 : 65,
+            strata::validate_options(32768, "",
+                                     family == "qwen" ? 9 : family == "qwen4" ? 9 :
+                                     family == "ling32" ? 2 : family == "hy4" ? 2 : 65,
                                      false, family);
             check("Parallelism exceeding the selected engine's limit fails explicitly", false);
         } catch (const std::invalid_argument&) {
@@ -258,11 +336,15 @@ int main() {
         lemon::RuntimeConfig::set_global(&config);
         const lemon::json pins = {
             {"rocm", "v0.2.19"},
+            {"qwen4-lite", {{"rocm", "v0.2.26"}}},
             {"hy4", {{"rocm", "v0.2.18"}}},
             {"inkling", {{"rocm", "v0.2.19"}}}};
         lemon::ModelInfo hy4, inkling, qwen36;
+        lemon::ModelInfo qwen4;
         hy4.checkpoints["main"] = "strata-engine/Hy4-Flash-Strata:Hy4-Flash-SQ-64.strata";
         inkling.checkpoints["main"] = "strata-engine/Inkling-2-Mini-Strata:Inkling-2-Mini-SQ-10.strata";
+        qwen4.checkpoints["main"] =
+            "strata-engine/Qwen4-35B-A3B-Strata:Qwen4-35B-A3B-Compact.strata";
         qwen36.checkpoints["main"] =
             "unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";
         check("Unconfigured Strata selects the Qwen runtime",
@@ -270,7 +352,7 @@ int main() {
         check("The Qwen runtime includes Qwen3.6 models", strata::ops()->model_visible(qwen36));
         const auto catalog = lemon::utils::JsonUtils::load_from_file(
             lemon::utils::get_resource_path("resources/server_models.json"));
-        for (const std::string runtime : {"qwen", "hy4", "inkling"}) {
+        for (const std::string runtime : {"qwen", "qwen4-lite", "qwen4", "ling32", "hy4", "inkling"}) {
             config.set({{"strata", {{"runtime", runtime}}}});
             for (const auto& [name, row] : catalog.items()) {
                 if (row.value("recipe", "") != "strata") continue;
@@ -280,7 +362,10 @@ int main() {
                     row.at("checkpoints").at("main").get<std::string>();
                 const std::string family = row.at("strata").at("family");
                 const bool expected = runtime == "qwen" ?
-                    family != "hy4" && family != "inkling" : family == runtime;
+                    family != "hy4" && family != "inkling" &&
+                    family != "ling32" && family != "qwen4" :
+                    (runtime == "qwen4" || runtime == "qwen4-lite") ?
+                    family == "qwen4" : family == runtime;
                 if (strata::ops()->model_visible(model) != expected) {
                     std::fprintf(stderr, "Visibility mismatch: %s in runtime %s\n",
                                  name.c_str(), runtime.c_str());
@@ -288,6 +373,10 @@ int main() {
                 }
             }
         }
+        config.set({{"strata", {{"runtime", "qwen4-lite"}}}});
+        check("Qwen4 native tiers are visible only in the official Qwen4-lite runtime",
+              !strata::ops()->model_visible(flash) &&
+              strata::ops()->model_visible(qwen4));
         config.set({{"strata", {{"runtime", "qwen"}}}});
         lemon::ModelInfo unknown;
         unknown.checkpoints["main"] = "unsupported/model.gguf";
@@ -310,9 +399,11 @@ int main() {
         for (const std::string file : {
                 "python/python.exe", "python/bin/python3", "serve/server.py", "setup.py",
                 "tools/strata_tokenizer.py", "tools/iq_pack.py", "tools/strata_gguf.py",
+                "tools/qwen4_split_gguf.py", "tools/mtp_fetch.py", "tools/mtp_pack.py", "tools/mtp_rt.py",
                 "third_party/strata-gguf-py/gguf/__init__.py", "tools/hy4_tokenizer.py",
                 "tools/inkling_tokenizer.py", "strata_control/drafting.py",
-                "strata_control/drafting_fetch.py"}) {
+                "strata_control/drafting_fetch.py", "strata_control/qwen4_family.py",
+                "strata_control/qwen4_fit.py", "serve/qwen4_kind.py", "serve/qwen4_dialect.py"}) {
             const auto path = install / "control" / file;
             std::filesystem::create_directories(path.parent_path());
             std::ofstream(path) << "fixture";
@@ -320,9 +411,11 @@ int main() {
         lemon::BackendManager manager;
         const auto release_pins = lemon::utils::JsonUtils::load_from_file(
             lemon::utils::get_resource_path("resources/backend_versions.json")).at("strata");
-        for (const std::string selected : {"qwen", "hy4", "inkling"}) {
+        for (const std::string selected : {"qwen", "qwen4-lite", "qwen4", "ling32", "hy4", "inkling"}) {
             config.set({{"strata", {{"runtime", selected}}}});
-            const std::string component = selected == "qwen" ? "strata-engine" : "strata-" + selected;
+            const std::string component = selected == "qwen" ? "strata-engine" :
+                selected == "qwen4" || selected == "qwen4-lite" ? "strata-q4-lite" :
+                selected == "ling32" ? "strata-ling32" : "strata-" + selected;
             const std::string binary = selected == "qwen" ? "strata" : component;
             const std::string filename = binary +
 #ifdef _WIN32

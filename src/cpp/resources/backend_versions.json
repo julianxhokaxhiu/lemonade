@@ -610,21 +610,33 @@
     "rocm-stable": "v0.4.8"
   },
   "strata": {
-    "cuda": "v0.2.24",
-    "rocm": "v0.2.24",
-    "sycl": "v0.2.24",
-    "metal": "v0.2.24",
+    "cuda": "v0.2.28",
+    "rocm": "v0.2.28",
+    "sycl": "v0.2.28",
+    "metal": "v0.2.28",
     "hy4": {
-      "cuda": "v0.2.24",
-      "rocm": "v0.2.24",
-      "sycl": "v0.2.24",
-      "metal": "v0.2.24"
+      "cuda": "v0.2.28",
+      "rocm": "v0.2.28",
+      "sycl": "v0.2.28",
+      "metal": "v0.2.28"
     },
     "inkling": {
-      "cuda": "v0.2.24",
-      "rocm": "v0.2.24",
-      "sycl": "v0.2.24",
-      "metal": "v0.2.24"
+      "cuda": "v0.2.28",
+      "rocm": "v0.2.28",
+      "sycl": "v0.2.28",
+      "metal": "v0.2.28"
+    },
+    "qwen4-lite": {
+      "cuda": "v0.2.28",
+      "rocm": "v0.2.28",
+      "sycl": "v0.2.28",
+      "metal": "v0.2.28"
+    },
+    "ling32": {
+      "cuda": "v0.2.28",
+      "rocm": "v0.2.28",
+      "sycl": "v0.2.28",
+      "metal": "v0.2.28"
     }
   },
   "kokoro": {

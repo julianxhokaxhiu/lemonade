@@ -937,19 +937,24 @@ namespace lemon::backends {
 
             const std::string source = BackendUtils::effective_backend_source();
             const std::string endpoint = modelscope_endpoint();
+            const std::string asset_release = spec.asset_release_fn && url.empty()
+                ? spec.asset_release_fn(expected_version, filename) : expected_version;
+            if (spec.asset_release_fn && url.empty() && !utils::is_safe_path_component(asset_release)) {
+                throw std::runtime_error("Invalid backend asset release: " + asset_release);
+            }
             auto asset_url = [&](const std::string& name) {
                 return url.empty()
-                    ? backend_source::release_asset_url(source, endpoint, repo, expected_version, name)
+                    ? backend_source::release_asset_url(source, endpoint, repo, asset_release, name)
                     : url;
             };
             auto expected_hash_for = [&](const std::string& name) {
                 const std::string hash =
-                    lookup_expected_asset_hash(source, spec.recipe, backend, expected_version, repo, name);
+                    lookup_expected_asset_hash(source, spec.recipe, backend, asset_release, repo, name);
                 if (!release_dir.empty() && hash.empty()) {
-                    return published_sha256(source, endpoint, repo, expected_version, name);
+                    return published_sha256(source, endpoint, repo, asset_release, name);
                 }
                 return url.empty()
-                    ? backend_source::require_pinned_hash(source, hash, repo + "@" + expected_version + "/" + name)
+                    ? backend_source::require_pinned_hash(source, hash, repo + "@" + asset_release + "/" + name)
                     : backend_source::require_url_hash(hash, url);
             };
             if (!url.empty()) {
@@ -959,7 +964,7 @@ namespace lemon::backends {
                                                    : "")
                                            << std::endl;
             } else if (backend_source::is_modelscope(source)) {
-                LOG(INFO, spec.log_name()) << "Downloading " << repo << "@" << expected_version
+                LOG(INFO, spec.log_name()) << "Downloading " << repo << "@" << asset_release
                                            << " from the ModelScope mirror" << std::endl;
             }
 

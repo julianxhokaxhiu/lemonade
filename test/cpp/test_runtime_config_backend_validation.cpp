@@ -97,7 +97,7 @@ void expect_args_variant(const lemon::BackendDescriptor& descriptor,
 }  // namespace
 
 int main() {
-    for (const std::string runtime : {"qwen", "hy4", "inkling"}) {
+    for (const std::string runtime : {"qwen", "qwen4-lite", "qwen4", "ling32", "hy4", "inkling"}) {
         expect_accepted("strata", "runtime", runtime);
     }
     for (const std::string runtime : {"xrt", "hrx"}) {
