@@ -11,6 +11,7 @@ const RECIPE_PRIORITY = [
   'halogen',
   'hipfire',
   'llamacpp-hrx',
+  'keyhole',
   'kokoro',
   'llamacpp',
   'loom',

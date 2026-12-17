@@ -15,6 +15,7 @@ the generator instead. Prose outside the markers is preserved. -->
 | `gufo` | Gufo | no | yes | rocm |
 | `halogen` | Halogen | no | yes | rocm |
 | `hipfire` | Hipfire | no | yes | rocm |
+| `keyhole` | Keyhole | no | yes | vulkan |
 | `kokoro` | Kokoro | no | no | cpu, metal |
 | `llamacpp` | Llama.cpp GPU | yes | yes | cpu, cuda, halobox, metal, nathanw, rocm, system, vulkan |
 | `llamacpp-hrx` | HRX GPU | no | yes | hrx |
@@ -49,6 +50,7 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `gufo` | rocm | guest | native | windows | amd_gpu (gfx1151) |
 | `halogen` | rocm | guest | container | linux | amd_gpu (gfx1151) |
 | `hipfire` | rocm | experimental | native | linux | amd_gpu (gfx1010, gfx1011, gfx1012, gfx101X, gfx1030, gfx1031, gfx1032, gfx103X, gfx1100, gfx1101, gfx1102, gfx1103, gfx110X, gfx1150, gfx1151, gfx1152, gfx1200, gfx1201, gfx120X, gfx906, gfx908, gfx940, gfx941, gfx942) |
+| `keyhole` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64) |
 | `kokoro` | metal | core | native | macos | metal |
 | `kokoro` | cpu | core | native | linux, windows | cpu (x86_64) |
 | `llamacpp` | system | core | native | linux | cpu (arm64, x86_64) |
@@ -144,6 +146,13 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 |--------|----------|------|---------|-------------|
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
 | `hipfire_args` | `--hipfire-args` | ARGS | "" | Additional Hipfire serve arguments; model, context and serving lifecycle are managed by Lemonade |
+
+#### `keyhole` — Keyhole
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `keyhole_args` | `--keyhole-args` | ARGS | "" | Keyhole engine serve tuning arguments |
 
 #### `llamacpp` — Llama.cpp GPU
 

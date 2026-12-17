@@ -667,6 +667,9 @@
   "hipfire": {
     "rocm-stable": "v0.4.8"
   },
+  "keyhole": {
+    "vulkan": "v0.1.20"
+  },
   "strata": {
     "cuda": "v0.2.34",
     "rocm": "v0.2.34",

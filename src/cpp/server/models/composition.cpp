@@ -230,7 +230,9 @@ void populate_model_metadata(ModelInfo& info, const ModelArtifactStore& artifact
     if (artifacts.download_policy(info) == backends::DownloadPolicy::None) {
         return;
     }
-    info.max_context_window = 0;
+    if (info.recipe != "keyhole") {
+        info.max_context_window = 0;
+    }
     if (!info.downloaded) return;
 
     // Per-backend metadata (GGUF arch/labels for llamacpp, config.json ctx for

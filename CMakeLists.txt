@@ -232,6 +232,7 @@ set(LEMON_BACKENDS
     "sd-cpp|sdcpp"
     "flm|fastflowlm"
     "hipfire|hipfire"
+    "keyhole|keyhole"
     "ryzenai-llm|ryzenai"
     "vllm|vllm"
     "thenoise|thenoise"
@@ -2951,6 +2952,18 @@ if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_hipfire_c
     target_include_directories(test_hipfire_catalog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/include")
     target_link_libraries(test_hipfire_catalog PRIVATE nlohmann_json::nlohmann_json)
     add_cpp_ci_test(HipfireCatalogTest CI ON COMMAND test_hipfire_catalog)
+endif()
+
+if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_keyhole_catalog.cpp")
+    add_executable(test_keyhole_catalog test/cpp/test_keyhole_catalog.cpp)
+    target_include_directories(test_keyhole_catalog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/include")
+    target_link_libraries(test_keyhole_catalog PRIVATE nlohmann_json::nlohmann_json)
+    add_cpp_ci_test(KeyholeCatalogTest CI ON COMMAND test_keyhole_catalog)
+    if(NODE_EXECUTABLE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/keyhole_args.runtime.cjs")
+        add_cpp_ci_test(KeyholeEngineArgsTest CI ON
+            COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/keyhole_args.runtime.cjs"
+            DEPENDS test_keyhole_catalog)
+    endif()
 endif()
 
 # Job engine pure core: the `when`/`branch` expression evaluator + reference

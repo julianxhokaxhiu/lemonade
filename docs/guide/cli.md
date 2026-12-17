@@ -443,6 +443,13 @@ The following options are available depending on the recipe being used:
 | `--ctx-size SIZE` | Context size for the model | auto |
 | `--hipfire-args ARGS` | Additional Hipfire serve arguments; model, context and serving lifecycle are managed by Lemonade | `""` |
 
+#### Keyhole (`keyhole` recipe)
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--ctx-size SIZE` | Context size for the model | auto |
+| `--keyhole-args ARGS` | Keyhole engine serve tuning arguments | `""` |
+
 #### Ryzen AI LLM (`ryzenai-llm` recipe)
 
 | Option | Description | Default |

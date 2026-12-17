@@ -80,6 +80,7 @@ const RECIPE_LABELS: Record<string, string> = {
   kokoro:         'Kokoro TTS',
   flm:            'FastFlowLM',
   hipfire:        'Hipfire',
+  keyhole:        'Keyhole',
   'ryzenai-llm':  'RyzenAI',
   vllm:           'vLLM',
   acestep:         'ACE-Step',

@@ -152,6 +152,7 @@ const NAVIGATION_DESTINATIONS: Array<{
 const BACKEND_DESTINATIONS = [
   'llama.cpp',
   'FastFlowLM',
+  'Keyhole',
   'RyzenAI',
   'vLLM',
   'whisper.cpp',

@@ -4,6 +4,7 @@ const BACKEND_PRESENTATION: Record<string, { compact: string; label: string; col
   vllm: { compact: 'vLLM', label: 'vLLM', color: 'var(--backend-vllm)' },
   flm: { compact: 'FLM', label: 'FastFlowLM', color: 'var(--backend-flm)' },
   hipfire: { compact: 'Hipfire', label: 'Hipfire', color: 'var(--backend-other)' },
+  keyhole: { compact: 'Keyhole', label: 'Keyhole', color: 'var(--backend-other)' },
   'ryzenai-llm': { compact: 'RyzenAI', label: 'RyzenAI', color: 'var(--backend-ryzenai)' },
   'sd-cpp': { compact: 'SD.cpp', label: 'Stable Diffusion', color: 'var(--backend-sd-cpp)' },
   thenoise: { compact: 'TheNoise', label: 'TheNoise', color: 'var(--backend-other)' },
