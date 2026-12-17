@@ -2277,7 +2277,19 @@ class LemonadeAPI {
   // ── Runtime config ─────────────────────────────────────────────
 
   async getRuntimeConfig(): Promise<Record<string, unknown>> {
-    return this._json<Record<string, unknown>>('/internal/config');
+    return this._json<Record<string, unknown>>('/internal/config', { auth: 'admin' });
+  }
+
+  async keyholeTuningStatus(): Promise<{ has_tuning: boolean }> {
+    return this._json<{ has_tuning: boolean }>('/internal/keyhole/tuning', { auth: 'admin', cache: 'no-store' });
+  }
+
+  async resetKeyholeTuning(): Promise<{ has_tuning: boolean }> {
+    try {
+      return await this._json<{ has_tuning: boolean }>('/internal/keyhole/tuning/reset', { method: 'POST', auth: 'admin' });
+    } finally {
+      this._notifyModelsChanged();
+    }
   }
 
   async setRuntimeConfig(changes: Record<string, unknown>): Promise<Record<string, unknown>> {

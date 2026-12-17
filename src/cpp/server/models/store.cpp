@@ -424,7 +424,7 @@ void ModelStore::patch_download(const ModelArtifactStore& artifacts,
         // What just arrived cannot also be behind.
         patched.update_available = false;
         artifacts.resolve_all(patched);
-    } else {
+    } else if (patched.recipe != "keyhole") {
         patched.max_context_window = 0;
     }
     const bool backend_lists_models =

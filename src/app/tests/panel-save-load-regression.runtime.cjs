@@ -27,6 +27,12 @@ function compile(body, dependencies) {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
   }).outputText);
 }
+const contextMin = compile(`return ${declarations.get('ctxMin')};`, ['activeRecipe']);
+const contextMax = compile(`return ${declarations.get('ctxMax')};`, ['ctxMin', 'currentCtxSize', 'model']);
+assert.equal(contextMin('keyhole'), 4096);
+assert.equal(contextMax(4096, 131072, { max_context_window: 524288 }), 524288);
+assert.equal(contextMax(4096, 65536, { max_context_window: 131072 }), 131072);
+
 const keys = ['llamacpp_backend', 'llamacpp_args'];
 const args = '--temp 0.6 --top-k 20 --parallel 1 --threads 2';
 const effectiveArgs = '--parallel 1 --temp 0.6 --threads 2 --top-k 20';

@@ -24,6 +24,8 @@ Apps that talk to a system-wide Lemonade Server install must not use these endpo
 | `DELETE` | [`/internal/aliases/{alias}`](#delete-internalaliasesalias) | Remove a model alias |
 | `GET` | [`/internal/routes`](#get-internalroutes) | List every route's specification |
 | `GET` | [`/internal/model-sources`](#get-internalmodel-sources) | List every model source's descriptor |
+| `GET` | [`/internal/keyhole/tuning`](#get-internalkeyholetuning) | Read Keyhole tuning status |
+| `POST` | [`/internal/keyhole/tuning/reset`](#post-internalkeyholetuningreset) | Reset Keyhole tuning |
 <!-- END GENERATED: internal.summary -->
 
 <!-- BEGIN GENERATED: internal.shutdown -->
@@ -202,6 +204,7 @@ Requires `LEMONADE_ADMIN_API_KEY` when it is set, otherwise `LEMONADE_API_KEY` w
 | `host` | No | Defaults to `"localhost"`. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
 | `hrx` | No | `hrx` settings; send only the keys to change. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
 | `inhibit_suspend` | No | Defaults to `true`. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
+| `keyhole` | No | `keyhole` settings; send only the keys to change. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
 | `kokoro` | No | `kokoro` settings; send only the keys to change. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
 | `llamacpp` | No | `llamacpp` settings; send only the keys to change. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
 | `log_file` | No | Defaults to `"auto"`. | <sub>![Status](https://img.shields.io/badge/available-green)</sub> |
@@ -1082,3 +1085,91 @@ A catalog answers `host_specific: true` when its rows depend on this machine: a 
 - `local_origin_tokens` - Tokens naming where a model came from without a registry, such as `local_upload`.
 - `pull_source_values` - Every value [`/v1/pull`](./lemonade.md#post-v1pull) accepts for `source`: each registry token and each local origin.
 <!-- END GENERATED: internal.model_sources -->
+
+<!-- BEGIN GENERATED: internal.keyhole_tuning -->
+## `GET /internal/keyhole/tuning`
+<sub>![Status](https://img.shields.io/badge/status-fully_available-green)</sub>
+
+Reports whether Keyhole has saved tunes or remembered attempts to reset.
+
+Requires `LEMONADE_ADMIN_API_KEY` when it is set, otherwise `LEMONADE_API_KEY` when that is set.
+
+### Parameters
+
+This endpoint does not take any parameters.
+
+### Example
+
+=== "PowerShell"
+
+    ```powershell
+    Invoke-WebRequest -Uri "http://localhost:13305/internal/keyhole/tuning"
+    ```
+
+=== "Bash"
+
+    ```bash
+    curl http://localhost:13305/internal/keyhole/tuning
+    ```
+
+**Response:** `200 OK`
+
+```json
+{"has_tuning": false}
+```
+
+### Response format
+
+- `has_tuning` - Whether tuning state remains.
+
+### Errors
+
+| Status | When |
+|--------|------|
+| `500` | The request fails unexpectedly |
+<!-- END GENERATED: internal.keyhole_tuning -->
+
+<!-- BEGIN GENERATED: internal.keyhole_tuning_reset -->
+## `POST /internal/keyhole/tuning/reset`
+<sub>![Status](https://img.shields.io/badge/status-fully_available-green)</sub>
+
+Unloads Keyhole models and removes shared Keyhole tunes and remembered attempts.
+
+Requires `LEMONADE_ADMIN_API_KEY` when it is set, otherwise `LEMONADE_API_KEY` when that is set.
+
+### Parameters
+
+This endpoint does not take any parameters.
+
+### Example
+
+=== "PowerShell"
+
+    ```powershell
+    Invoke-WebRequest `
+      -Uri "http://localhost:13305/internal/keyhole/tuning/reset" `
+      -Method POST
+    ```
+
+=== "Bash"
+
+    ```bash
+    curl -X POST http://localhost:13305/internal/keyhole/tuning/reset
+    ```
+
+**Response:** `200 OK`
+
+```json
+{"has_tuning": false}
+```
+
+### Response format
+
+- `has_tuning` - Whether tuning state remains.
+
+### Errors
+
+| Status | When |
+|--------|------|
+| `500` | The request fails unexpectedly |
+<!-- END GENERATED: internal.keyhole_tuning_reset -->

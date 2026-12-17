@@ -1,5 +1,32 @@
 import { expect, test } from '@playwright/test';
 
+test('download manager displays backend-reported overall bytes including existing files', async ({ page }) => {
+  let download = {
+    id: 'model:Keyhole-Model', type: 'model', model_name: 'Keyhole-Model', status: 'downloading', running: true,
+    file: 'model.gguf', file_index: 1, total_files: 3, bytes_downloaded: 75, bytes_total: 200,
+    bytes_previously_downloaded: 20, total_download_size: 350, overall_bytes_downloaded: 175,
+    cumulative_bytes_downloaded: 175, completed_files_bytes: 100, percent: 37,
+  };
+  await page.route('**/api/v1/health**', route =>
+    route.fulfill({ json: { status: 'ok', all_models_loaded: [] } }),
+  );
+  await page.route('**/api/v1/downloads**', route => route.fulfill({ json: { downloads: [download] } }));
+  await page.goto('/');
+  await page.locator('.titlebar__download-toggle').click();
+
+  const item = page.locator('.download-item').filter({ hasText: 'Keyhole-Model' });
+  await expect(item).toContainText('File 1/3');
+  await expect(item).toContainText('175.00 B / 350.00 B');
+  await expect(item.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+
+  download = { ...download, file: 'head.gguf', file_index: 3, bytes_downloaded: 0, bytes_total: 50,
+    bytes_previously_downloaded: 0, overall_bytes_downloaded: 300, cumulative_bytes_downloaded: 300,
+    completed_files_bytes: 300, percent: 0 };
+  await expect(item).toContainText('File 3/3');
+  await expect(item).toContainText('300.00 B / 350.00 B');
+  await expect(item.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '86');
+});
+
 test('download manager keeps creation order while concurrent progress updates arrive', async ({ page }) => {
   const timestamp = Date.now();
   let serverDownloads = [

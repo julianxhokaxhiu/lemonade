@@ -612,6 +612,7 @@ A `progress` event reports one file; a `complete` event follows the last one, an
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `total_download_size` - Total expected bytes across all files, or `0` when unknown.
+- `overall_bytes_downloaded` - Bytes present across all files when reported by the backend.
 - `bytes_previously_downloaded` - Bytes of the current file already on disk before this download, when resuming or skipping existing data.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
 - `status` - On a complete event when the operation did not report a detailed completion.
@@ -2741,6 +2742,7 @@ A `progress` event reports one file; a `complete` event follows the last one, an
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `total_download_size` - Total expected bytes across all files, or `0` when unknown.
+- `overall_bytes_downloaded` - Bytes present across all files when reported by the backend.
 - `bytes_previously_downloaded` - Bytes of the current file already on disk before this download, when resuming or skipping existing data.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
 - `status` - On a complete event when the operation did not report a detailed completion.
