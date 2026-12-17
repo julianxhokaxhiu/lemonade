@@ -2,8 +2,10 @@
 // says about updating itself, and who is left standing on this machine. The catalogs are
 // built here, so nothing reads a disk or a network.
 
+#include <lemon/auto_tune.h>
 #include <lemon/model_manager.h>
 #include <lemon/model_types.h>
+#include <lemon/backends/keyhole/keyhole_catalog.h>
 #include <lemon/models/artifact_source.h>
 #include <lemon/models/artifact_store.h>
 #include <lemon/models/catalog.h>
@@ -185,12 +187,36 @@ static void test_a_row_without_a_label_is_still_a_row() {
           h.run().models.count("Unlabelled") == 1);
 }
 
+static void test_dynamic_catalog_context_survives_composition() {
+    Harness h;
+    h.enumerated = lemon::backends::keyhole::parse_catalog(json::parse(R"({"models":[
+        {"name":"Q4","size":32000000000,"installed":true,"context":131072,"context_max":524288},
+        {"name":"Flash","size":100000000000,"installed":false,"context":65536,"context_max":131072}
+    ]})"));
+    const auto models = h.run().models;
+    check("downloaded catalog model keeps its 512K context limit",
+          models.at("Q4-Keyhole").max_context_window == 524288);
+    check("undownloaded catalog model keeps its own context limit",
+          models.at("Flash-Keyhole").max_context_window == 131072);
+    auto model = models.at("Q4-Keyhole");
+    const lemon::RecipeOptions automatic("keyhole", json{{"ctx_size", -1}});
+    const lemon::RecipeOptions explicit_context("keyhole", json{{"ctx_size", 524288}});
+    check("automatic context comes from Keyhole",
+          lemon::per_request_auto_ctx_size(automatic, model) == 131072);
+    check("explicit 512K context is not auto-tuned",
+          lemon::per_request_auto_ctx_size(explicit_context, model) == -2);
+    model.extras.erase("keyhole_auto_context");
+    check("unknown Keyhole automatic context is deferred",
+          lemon::per_request_auto_ctx_size(automatic, model) == -1);
+}
+
 int main() {
     test_rows_and_catalogs_travel();
     test_options_layer_lowest_first();
     test_a_row_says_whether_it_updates_itself();
     test_this_machine_decides_who_is_left();
     test_a_row_without_a_label_is_still_a_row();
+    test_dynamic_catalog_context_survives_composition();
 
     if (g_failures != 0) {
         std::printf("\n%d check(s) failed\n", g_failures);

@@ -10,6 +10,7 @@ const RECIPE_PRIORITY = [
   'gufo',
   'halogen',
   'llamacpp-hrx',
+  'keyhole',
   'kokoro',
   'llamacpp',
   'loom',

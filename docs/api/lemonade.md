@@ -612,6 +612,7 @@ A `progress` event reports one file; a `complete` event follows the last one, an
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `total_download_size` - Total expected bytes across all files, or `0` when unknown.
+- `overall_bytes_downloaded` - Bytes present across all files when reported by the backend.
 - `bytes_previously_downloaded` - Bytes of the current file already on disk before this download, when resuming or skipping existing data.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
 - `status` - Only on a complete event for an operation that had nothing to download.
@@ -2446,7 +2447,7 @@ The same backend can carry different labels on different operating systems. Each
     - `optional_checkpoints` - Additional checkpoint roles accepted by the recipe, including conditionally required files. Role support does not guarantee model compatibility.
     - `selectable_backend` - Whether a `<recipe>_backend` option chooses the recipe's backend.
     - `uses_ctx_size` - Whether the recipe accepts the shared `ctx_size` option.
-    - `slot_policy` - How the recipe's models count against loaded-model limits: `standard`, `exclusive_npu` (loading one evicts every NPU model), `coexist_by_type` (one per model type), `exclusive_host` (shares the machine with no other local model) or `unmetered` (never counted or evicted).
+    - `slot_policy` - How the recipe's models count against loaded-model limits: `standard`, `exclusive_npu` (loading one evicts every NPU model), `coexist_by_type` (one per model type), `exclusive_host` (shares the machine with no other local model), `exclusive_recipe` (one resident model per recipe) or `unmetered` (never counted or evicted).
     - `support` - Every backend's operating systems, devices and tier, the same on every host.
     - `options` - The recipe's load options, with each one's CLI flag, default and help text.
     - `backends` - Available backends for this recipe
@@ -2738,6 +2739,7 @@ A `progress` event reports one file; a `complete` event follows the last one, an
 - `bytes_downloaded` - Bytes of the current file downloaded so far.
 - `bytes_total` - Size of the current file in bytes.
 - `total_download_size` - Total expected bytes across all files, or `0` when unknown.
+- `overall_bytes_downloaded` - Bytes present across all files when reported by the backend.
 - `bytes_previously_downloaded` - Bytes of the current file already on disk before this download, when resuming or skipping existing data.
 - `percent` - Share of the current file downloaded, from `0` to `100`.
 - `status` - Only on a complete event for an operation that had nothing to download.

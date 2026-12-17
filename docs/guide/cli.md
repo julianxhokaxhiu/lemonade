@@ -435,6 +435,13 @@ The following options are available depending on the recipe being used:
 | `--ctx-size SIZE` | Context size for the model | auto |
 | `--flm-args ARGS` | Safe flm serve tuning args: --pmode, --prefill-chunk-len, --img-pre-resize, --socket, --q-len, --preemption | `""` |
 
+#### Keyhole (`keyhole` recipe)
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--ctx-size SIZE` | Context size for the model | auto |
+| `--keyhole-args ARGS` | Keyhole engine serve tuning arguments | `""` |
+
 #### Ryzen AI LLM (`ryzenai-llm` recipe)
 
 | Option | Description | Default |

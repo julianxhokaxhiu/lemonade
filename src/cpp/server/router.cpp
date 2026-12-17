@@ -5,6 +5,7 @@
 #include "lemon/backends/cloud/cloud_server.h"
 #include "lemon/backends/llamacpp/llamacpp_server.h"
 #include "lemon/backends/fastflowlm/fastflowlm_server.h"
+#include "lemon/backends/keyhole/keyhole_server.h"
 #include "lemon/backends/ryzenai/ryzenai_server.h"
 #include "lemon/backends/whispercpp/whispercpp_server.h"
 #include "lemon/backends/moonshine/moonshine_server.h"
@@ -800,6 +801,15 @@ bool Router::has_npu_server() const {
     return false;
 }
 
+std::string Router::resident_gpu_model() const {
+    for (const auto& server : loaded_servers_) {
+        if (server->is_backend_alive() && (server->get_device_type() & DEVICE_GPU)) {
+            return server->get_model_name();
+        }
+    }
+    return {};
+}
+
 WrappedServer* Router::find_npu_server() const {
     for (const auto& server : loaded_servers_) {
         if (server->is_backend_alive() && (server->get_device_type() & DEVICE_NPU)) {
@@ -1244,6 +1254,24 @@ void Router::load_model(const std::string& model_name,
                 }
                 break;
             }
+            case SlotPolicy::ExclusiveRecipe: {
+                std::vector<WrappedServer*> peers;
+                for (const auto& server : loaded_servers_) {
+                    if (!server->is_backend_alive() ||
+                        server->get_recipe_options().get_recipe() != model_info.recipe) {
+                        continue;
+                    }
+                    if (should_reject_residency_displacement(
+                            requested_residency_class, server->get_residency_class())) {
+                        throw RouterResidencyConflictException(
+                            canonical_model_name, server->get_model_name(),
+                            model_info.recipe + " permits only one resident server");
+                    }
+                    peers.push_back(server.get());
+                }
+                for (auto* peer : peers) evict_server(peer);
+                break;
+            }
             case SlotPolicy::Standard:
             case SlotPolicy::Unmetered:
             case SlotPolicy::ExclusiveHost:
@@ -1295,6 +1323,9 @@ void Router::load_model(const std::string& model_name,
 
         // Create new backend server
         std::unique_ptr<WrappedServer> new_server = create_backend_server(model_info);
+        if (auto* keyhole = dynamic_cast<backends::KeyholeServer*>(new_server.get())) {
+            keyhole->set_tuning_gpu_conflict(resident_gpu_model());
+        }
 
         // Set model metadata
         new_server->set_model_metadata(canonical_model_name, model_info.checkpoint(), model_type, device_type, effective_options);
@@ -1445,6 +1476,9 @@ void Router::load_model(const std::string& model_name,
 
             // Create new server for retry
             std::unique_ptr<WrappedServer> retry_server = create_backend_server(model_info);
+            if (auto* keyhole = dynamic_cast<backends::KeyholeServer*>(retry_server.get())) {
+                keyhole->set_tuning_gpu_conflict(resident_gpu_model());
+            }
             retry_server->set_model_metadata(canonical_model_name, model_info.checkpoint(), model_type, device_type, effective_options);
             retry_server->set_ctx_size_auto(ctx_size_auto);
             retry_server->set_residency_class(requested_residency_class);

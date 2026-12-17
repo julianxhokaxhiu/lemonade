@@ -13,6 +13,7 @@
 // than a ModelManager-backed subprocess.
 
 #include "lemon/cloud_provider_registry.h"
+#include "lemon/error_types.h"
 #include "lemon/model_manager.h"
 #include "lemon/models/catalog.h"
 #include "lemon/router.h"
@@ -42,11 +43,12 @@ namespace lemon {
 // treated as a live resident instead of a dead tombstone.
 class StubWrappedServer : public WrappedServer {
 public:
-    StubWrappedServer(const std::string& model_name, ResidencyClass residency)
+    StubWrappedServer(const std::string& model_name, ResidencyClass residency,
+                      DeviceType device = DEVICE_CPU, const std::string& recipe = "")
         : WrappedServer("stub", "error", nullptr, nullptr),
           instance_id_(next_instance_id()) {
-        set_model_metadata(model_name, "", ModelType::CLASSIFICATION, DEVICE_CPU,
-                           RecipeOptions());
+        set_model_metadata(model_name, "", ModelType::CLASSIFICATION, device,
+                           RecipeOptions(recipe, json::object()));
         set_residency_class(residency);
         set_state(ModelState::READY);
     }
@@ -127,6 +129,11 @@ struct RoutingHelperTestHook {
             }
         }
         return false;
+    }
+
+    static std::string resident_gpu_model(Router& r) {
+        std::lock_guard<std::mutex> lock(r.load_mutex_);
+        return r.resident_gpu_model();
     }
 
     static unsigned instance_id(Router& r, const std::string& model_name) {
@@ -672,6 +679,27 @@ static void test_transient_load_failure_skips_global_retry_and_allows_later_load
               subsequent_load_succeeded);
 }
 
+static void test_keyhole_rejects_cross_residency_displacement(Router& router) {
+    auto* resident = RoutingHelperTestHook::add_server(
+        router, std::make_unique<StubWrappedServer>(
+                    "keyhole.resident", ResidencyClass::Standard, lemon::DEVICE_GPU, "keyhole"));
+    auto lease = RoutingHelperTestHook::lease_transient(router, {"keyhole.helper"});
+    ModelInfo candidate;
+    candidate.model_name = "keyhole.helper";
+    candidate.recipe = "keyhole";
+    candidate.checkpoints["main"] = "fixture-model";
+    bool rejected = false;
+    try {
+        router.load_model(candidate.model_name, candidate, RecipeOptions(), true,
+                          false, std::nullopt, lemon::LoadPurpose::RoutingDependency);
+    } catch (const lemon::RouterResidencyConflictException&) {
+        rejected = true;
+    }
+    check("Keyhole helper cannot displace a standard Keyhole resident",
+          rejected && !resident->was_unloaded() &&
+              RoutingHelperTestHook::has_any_model(router, "keyhole.resident"));
+}
+
 // ModelLoader checks residency before dispatching inference. Simulate
 // another backend's slow installation/startup with the load slot held, but
 // with load_mutex_ available, as in Router::load_model.
@@ -866,6 +894,25 @@ int main() {
     RuntimeConfig config(cfg);
     RuntimeConfig::set_global(&config);
 
+    {
+        Router router(&config, nullptr, nullptr);
+        auto* cpu = RoutingHelperTestHook::add_server(
+            router, std::make_unique<StubWrappedServer>("cpu", ResidencyClass::Standard));
+        auto* npu = RoutingHelperTestHook::add_server(
+            router, std::make_unique<StubWrappedServer>("npu", ResidencyClass::Standard, lemon::DEVICE_NPU));
+        check("CPU and NPU models do not block GPU tuning", RoutingHelperTestHook::resident_gpu_model(router).empty());
+        auto* gpu = RoutingHelperTestHook::add_server(
+            router, std::make_unique<StubWrappedServer>("gpu", ResidencyClass::Standard, lemon::DEVICE_GPU | lemon::DEVICE_CPU));
+        gpu->set_pinned(true);
+        check("idle pinned GPU models block GPU tuning", RoutingHelperTestHook::resident_gpu_model(router) == "gpu");
+        gpu->set_busy(true);
+        check("active GPU models block GPU tuning", RoutingHelperTestHook::resident_gpu_model(router) == "gpu");
+        gpu->set_alive(false);
+        check("stopped GPU models do not block tuning", RoutingHelperTestHook::resident_gpu_model(router).empty());
+        check("checking GPU residents leaves other models running",
+              !cpu->was_unloaded() && !npu->was_unloaded() && !gpu->was_unloaded());
+    }
+
     // Each Router owns its own monitor/eviction threads; scope them so they are
     // torn down before the shared global config is cleared.
     {
@@ -908,7 +955,13 @@ int main() {
                     info.checkpoints["main"] = "fixture-model";
                     info.suggested = true;
                     info.labels = {"chat"};
-                    return std::vector<ModelInfo>{std::move(info)};
+                    ModelInfo keyhole;
+                    keyhole.model_name = "keyhole.helper";
+                    keyhole.recipe = "keyhole";
+                    keyhole.checkpoints["main"] = "fixture-model";
+                    keyhole.suggested = true;
+                    keyhole.labels = {"chat"};
+                    return std::vector<ModelInfo>{std::move(info), std::move(keyhole)};
                 });
         model_manager_config.extra_catalogs = {transient_model_catalog};
         model_manager_config.availability =
@@ -924,6 +977,10 @@ int main() {
         Router router(&config, &model_manager, nullptr);
         router.set_cloud_registry(&cloud_registry);
         test_transient_load_failure_skips_global_retry_and_allows_later_load(router);
+        {
+            Router keyhole_router(&config, &model_manager, nullptr);
+            test_keyhole_rejects_cross_residency_displacement(keyhole_router);
+        }
     }
 
     {

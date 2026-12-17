@@ -62,8 +62,44 @@ static void test_canceled_waiter_leaves_the_install_running() {
           install_finished.load() && first_done.load());
 }
 
+static void test_backend_overall_progress() {
+    DownloadManager downloads;
+    std::atomic<bool> reported{false};
+    std::atomic<bool> release{false};
+    downloads.start("model:keyhole", "model", "keyhole", [&](lemon::DownloadProgressCallback report,
+                                                                  lemon::utils::CancelToken) {
+        lemon::DownloadProgress p;
+        p.file_index = 1;
+        p.total_files = 3;
+        p.bytes_downloaded = 75;
+        p.bytes_total = 200;
+        p.total_download_size = 350;
+        p.overall_bytes_downloaded = 175;
+        report(p);
+        reported.store(true);
+        while (!release.load()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    });
+    while (!reported.load()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    const auto job = downloads.list().at(0);
+    check("overall: backend total includes already-present files",
+          job.at("overall_bytes_downloaded") == 175 &&
+          job.at("cumulative_bytes_downloaded") == 175 &&
+          job.at("completed_files_bytes") == 100 &&
+          job.at("total_download_size") == 350);
+    release.store(true);
+    nlohmann::json completed;
+    do {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        completed = downloads.list().at(0);
+    } while (completed.at("running").get<bool>());
+    check("overall: completion preserves the backend's actual byte count",
+          completed.at("status") == "completed" &&
+          completed.at("overall_bytes_downloaded") == 175);
+}
+
 int main() {
     test_canceled_waiter_leaves_the_install_running();
+    test_backend_overall_progress();
     if (g_failures) {
         std::printf("%d FAILURE(S)\n", g_failures);
         return 1;

@@ -118,6 +118,7 @@ function recipeDisplayLabel(recipe: string): string {
     case 'strata': return 'Strata';
     case 'vllm': return 'vLLM';
     case 'flm': return 'FastFlowLM';
+    case 'keyhole': return 'Keyhole';
     case 'ryzenai-llm': return 'RyzenAI';
     case 'sd-cpp': return 'Stable Diffusion';
     case 'thenoise': return 'TheNoise';
@@ -287,6 +288,7 @@ const TUNING_FIELD_LABELS: Partial<Record<keyof RecipeOptions, string>> = {
   strata_backend: 'Backend',
   strata_parallel: 'Parallel slots',
   strata_args: 'Additional backend CLI arguments',
+  keyhole_args: 'Additional backend CLI arguments',
   llamacpp_backend: 'Backend',
   llamacpp_device: 'Device',
   llamacpp_args: 'Additional backend CLI arguments',
@@ -316,6 +318,7 @@ const TUNING_FIELD_LABELS: Partial<Record<keyof RecipeOptions, string>> = {
 const TUNING_FIELD_HINTS: Partial<Record<keyof RecipeOptions, string>> = {
   ctx_size: 'Runtime context window for this exact model.',
   strata_args: 'Native Strata engine flags, applied on Load/Reload. Model paths, context and serving mode are managed by Lemonade.',
+  keyhole_args: 'Keyhole engine serve flags, applied on Load/Reload. Model, context and port are managed by Lemonade.',
   llamacpp_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
   vllm_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
   whispercpp_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
@@ -1416,13 +1419,14 @@ interface BackendArgsFieldProps {
   /** What lemond applies when the args key is sent unset. */
   fallbackArgs: string;
   exampleArgs?: string;
+  engineParameters?: boolean;
   onChange: (next: string) => void;
 }
 
 /** The args a model loads with, as a field per sampler plus whatever is left.
     Both halves compose back into one string, which is what actually gets sent. */
 const BackendArgsField: React.FC<BackendArgsFieldProps> = ({
-  fieldId, label, value, specs, fallbackArgs, exampleArgs, onChange,
+  fieldId, label, value, specs, fallbackArgs, exampleArgs, engineParameters, onChange,
 }) => {
   const { t } = useI18n();
   const split = useMemo(() => splitSamplerArgs(specs, value), [specs, value]);
@@ -1517,7 +1521,7 @@ const BackendArgsField: React.FC<BackendArgsFieldProps> = ({
             }}
           >
             <Icon name="chevron-right" size={12} className="detail-configuration__sampler-caret" aria-hidden="true" />
-            <span className="detail-configuration__sampler-toggle-label">{specs.some(spec => spec.kind === 'boolean') ? t('Engine parameters') : t('Detailed sampling parameters')}</span>
+            <span className="detail-configuration__sampler-toggle-label">{engineParameters || specs.some(spec => spec.kind === 'boolean') ? t('Engine parameters') : t('Detailed sampling parameters')}</span>
             {!detailsOpen && (
               <span className="detail-configuration__sampler-folded">
                 {foldedFlags || 'All on default'}
@@ -1763,7 +1767,7 @@ const ModelConfigurationTab: React.FC<{
   const ctxSizeId = `config-${name}-ctx_size`.replace(/[^a-zA-Z0-9_-]/g, '-');
   const ctxSliderId = `${ctxSizeId}-slider`;
   const info = systemInfo || {};
-  const ctxMin = 512;
+  const ctxMin = activeRecipe === 'keyhole' ? 4096 : 512;
   const ctxStep = 512;
   const positiveCtxValue = (value: unknown): number | undefined => {
     const n = parseNumberOrUndefined(String(value ?? ''));
@@ -1780,8 +1784,12 @@ const ModelConfigurationTab: React.FC<{
   // Auto tuning still shows a number: the one lemond resolved for the next load.
   const currentCtxSize = positiveCtxValue(ctxSizeDraft) ?? baseCtxSize;
   const autoTuneTooltip = isAutoTuning
-    ? 'Lemonade estimates the context size from available memory when the model loads. Uncheck to use a fixed value.'
-    : `Context size is fixed at ${currentCtxSize.toLocaleString()} tokens. Check Auto tune context size to let Lemonade estimate it from available memory at load time.`;
+    ? activeRecipe === 'keyhole'
+      ? 'Keyhole chooses the context size based on its settings and hardware. Uncheck to use a fixed value.'
+      : 'Lemonade estimates the context size from available memory when the model loads. Uncheck to use a fixed value.'
+    : activeRecipe === 'keyhole'
+      ? `Context size is fixed at ${currentCtxSize.toLocaleString()} tokens. Check Auto tune context size to use the automatic setting.`
+      : `Context size is fixed at ${currentCtxSize.toLocaleString()} tokens. Check Auto tune context size to let Lemonade estimate it from available memory at load time.`;
   const ctxMax = Math.max(
     ctxMin,
     currentCtxSize,
@@ -2104,7 +2112,8 @@ const ModelConfigurationTab: React.FC<{
           value={draftValue}
           specs={samplerFieldsForRecipe(activeRecipeForModel(model), optionalDisplayValue(model.checkpoint))}
           fallbackArgs={optionalDisplayValue(serverDefaultRecipeOptions[key])}
-          exampleArgs={key === 'strata_args' ? '--pool-workers 4' : undefined}
+          exampleArgs={key === 'strata_args' ? '--pool-workers 4' : key === 'keyhole_args' ? '--ram-gb 16' : undefined}
+          engineParameters={key === 'keyhole_args'}
           onChange={next => setRecipeDraft(prev => ({ ...prev, [draftKey]: next }))}
         />
       );

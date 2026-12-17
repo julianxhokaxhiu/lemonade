@@ -36,6 +36,9 @@ json DownloadManager::progress_to_json(const DownloadProgress& p) {
     event_data["bytes_downloaded"] = static_cast<uint64_t>(p.bytes_downloaded);
     event_data["bytes_total"] = static_cast<uint64_t>(p.bytes_total);
     event_data["total_download_size"] = static_cast<uint64_t>(p.total_download_size);
+    if (p.overall_bytes_downloaded) {
+        event_data["overall_bytes_downloaded"] = static_cast<uint64_t>(*p.overall_bytes_downloaded);
+    }
     event_data["bytes_previously_downloaded"] = static_cast<uint64_t>(p.bytes_previously_downloaded);
     event_data["percent"] = p.percent;
     event_data["complete"] = p.complete;
@@ -169,15 +172,20 @@ json DownloadManager::start(const std::string& download_id, const std::string& d
                 }
 
                 const uint64_t total_download_size = static_cast<uint64_t>(p.total_download_size);
-                uint64_t cumulative_bytes = job->completed_files_bytes + static_cast<uint64_t>(p.bytes_downloaded);
-                if (p.complete && total_download_size > 0) {
+                job->has_backend_overall = p.overall_bytes_downloaded.has_value();
+                uint64_t cumulative_bytes = p.overall_bytes_downloaded
+                    ? static_cast<uint64_t>(*p.overall_bytes_downloaded)
+                    : job->completed_files_bytes + static_cast<uint64_t>(p.bytes_downloaded);
+                if (p.complete && total_download_size > 0 && !p.overall_bytes_downloaded) {
                     cumulative_bytes = total_download_size;
                 } else if (total_download_size > 0) {
                     cumulative_bytes = std::min(cumulative_bytes, total_download_size);
                 }
 
                 job->progress = progress_to_json(p);
-                job->progress["completed_files_bytes"] = job->completed_files_bytes;
+                job->progress["completed_files_bytes"] = p.overall_bytes_downloaded
+                    ? cumulative_bytes - std::min(cumulative_bytes, static_cast<uint64_t>(p.bytes_downloaded))
+                    : job->completed_files_bytes;
                 job->progress["cumulative_bytes_downloaded"] = cumulative_bytes;
                 job->progress["overall_bytes_downloaded"] = cumulative_bytes;
                 job->status = p.complete ? "completed" : "downloading";
@@ -202,7 +210,7 @@ json DownloadManager::start(const std::string& download_id, const std::string& d
                 job->progress["complete"] = true;
                 job->progress["percent"] = 100;
                 const uint64_t total_download_size = job->progress.value("total_download_size", uint64_t{0});
-                if (total_download_size > 0) {
+                if (total_download_size > 0 && !job->has_backend_overall) {
                     job->progress["cumulative_bytes_downloaded"] = total_download_size;
                     job->progress["overall_bytes_downloaded"] = total_download_size;
                 }
@@ -487,6 +495,7 @@ nlohmann::ordered_json DownloadManager::event_schema() {
             "bytes_downloaded": {"type": "integer", "description": "Bytes of the current file downloaded so far."},
             "bytes_total": {"type": "integer", "description": "Size of the current file in bytes."},
             "total_download_size": {"type": "integer", "description": "Total expected bytes across all files, or `0` when unknown."},
+            "overall_bytes_downloaded": {"type": "integer", "description": "Bytes present across all files when reported by the backend."},
             "bytes_previously_downloaded": {"type": "integer", "description": "Bytes of the current file already on disk before this download, when resuming or skipping existing data."},
             "percent": {"type": "number", "description": "Share of the current file downloaded, from `0` to `100`."},
             "status": {"const": "ok", "description": "Only on a complete event for an operation that had nothing to download."},

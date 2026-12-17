@@ -782,6 +782,45 @@ test.describe('Accessibility — Backend Manager (#2343 #2344 #2351)', () => {
 
 // ─── Backend Manager — refresh hidden mounted view on activation ─────────────
 
+test('Keyhole Retune reflects tuning state and resets only after confirmation', async ({ page }) => {
+  let hasTuning = false;
+  let resets = 0;
+  await page.route('**/api/v1/health**', route =>
+    route.fulfill({ json: { status: 'ok', all_models_loaded: [], version: '1.0.0' } }));
+  await page.route('**/api/v1/models**', route => route.fulfill({ json: { data: [] } }));
+  await page.route('**/internal/config', route => route.fulfill({ json: {} }));
+  await page.route('**/api/v1/system-info**', route => route.fulfill({ json: {
+    lemonade_version: '1.0.0',
+    os_version: 'Test OS',
+    devices: { cpu: { name: 'Test CPU', available: true } },
+    recipes: { keyhole: { default_backend: 'vulkan', backends: {
+      vulkan: { state: 'installed', version: '0.1.21', message: '', action: '', can_uninstall: true },
+    } } },
+  } }));
+  await page.route('**/internal/keyhole/tuning', route =>
+    route.fulfill({ json: { has_tuning: hasTuning } }));
+  await page.route('**/internal/keyhole/tuning/reset', route => {
+    resets++;
+    hasTuning = false;
+    return route.fulfill({ json: { has_tuning: false } });
+  });
+  await page.goto('/');
+  await navigateToView(page, 'Backends');
+  const retune = page.locator('[data-cell="keyhole:vulkan"]').getByRole('button', { name: 'Retune' });
+  await expect(retune).toBeDisabled();
+  hasTuning = true;
+  await navigateToView(page, 'Chat');
+  await navigateToView(page, 'Backends');
+  await expect(retune).toBeEnabled();
+  page.once('dialog', dialog => dialog.dismiss());
+  await retune.click();
+  expect(resets).toBe(0);
+  page.once('dialog', dialog => dialog.accept());
+  await retune.click();
+  await expect(retune).toBeDisabled();
+  expect(resets).toBe(1);
+});
+
 test.describe('Accessibility — Backend Manager refresh lifecycle (#2343)', () => {
   function backendInfo(state: 'installed' | 'installable') {
     return {

@@ -399,6 +399,7 @@ private:
         LoadPurpose load_purpose,
         std::atomic<bool>* cancel = nullptr);
     bool has_npu_server() const;
+    std::string resident_gpu_model() const;
     WrappedServer* find_npu_server() const;
     WrappedServer* find_npu_server_by_recipe(const std::string& recipe) const;
     WrappedServer* find_coexisting_server_by_type(ModelType type) const;
