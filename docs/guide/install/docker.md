@@ -14,6 +14,11 @@ Images are published to `ghcr.io/lemonade-sdk/lemonade-server` under three rolli
 
 Every stable release also has a `v<version>` tag and every candidate a `candidate-v<version>` tag.
 
+The published image installs Mesa Vulkan drivers from the third-party
+[kisak-mesa fresh PPA](https://launchpad.net/~kisak/+archive/ubuntu/kisak-mesa),
+which tracks stable Mesa point releases for Ubuntu 24.04. A newer driver does
+not guarantee better performance; GPU support also depends on the host kernel.
+
 > **Security note**
 >
 > The container runs `lemond` as an unprivileged user and binds `0.0.0.0`
@@ -472,7 +477,8 @@ Place the Dockerfile in the parent directory of the repository root when buildin
 > If you place them inside the repository,
 > update the Dockerfile to use `COPY . /app` instead.
 
-This configuration has been tested with Vulkan, ROCM, and CPU backends and you can modify or extend it to suit your specific deployment needs.
+This example uses Ubuntu's Mesa packages rather than the kisak-mesa PPA used by
+the published image. You can modify or extend it to suit your deployment needs.
 
 ```dockerfile
 # ==============================================================

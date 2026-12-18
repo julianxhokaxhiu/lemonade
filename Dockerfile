@@ -40,16 +40,24 @@ RUN echo "=== Build directory contents ===" && \
 # # ============================================================
 FROM ubuntu:24.04
 
+# Use the latest stable Mesa builds for Ubuntu 24.04 from kisak-mesa.
 # vLLM/Triton JIT-compiles native launcher modules at runtime.
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y ca-certificates curl gpg \
+    && curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEB8B81E14DA65431D7504EA8F63F0F2B90935439" \
+        -o /usr/share/keyrings/kisak-mesa.asc \
+    && test "$(gpg --batch --show-keys --with-colons /usr/share/keyrings/kisak-mesa.asc | awk -F: '$1 == "fpr" {print $10}')" \
+        = "EB8B81E14DA65431D7504EA8F63F0F2B90935439" \
+    && echo "deb [signed-by=/usr/share/keyrings/kisak-mesa.asc] https://ppa.launchpadcontent.net/kisak/kisak-mesa/ubuntu noble main" \
+        > /etc/apt/sources.list.d/kisak-mesa.list \
+    && apt-get update && apt-get install -y \
     build-essential \
     libcurl4 \
-    curl \
     libssl3 \
     zlib1g \
     libdrm2 \
     vulkan-tools \
     libvulkan1 \
+    mesa-vulkan-drivers \
     unzip \
     xz-utils \
     libgomp1 \
