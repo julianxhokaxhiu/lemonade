@@ -40,6 +40,16 @@ jobs:
         run: |
           docker build -t lemonade:test .
 
+      - name: Check Mesa Vulkan driver
+        run: |
+          version="$(docker run --rm lemonade:test dpkg-query -W -f='${Version}' mesa-vulkan-drivers)"
+          echo "Mesa Vulkan driver: $version"
+          case "$version" in
+            *~kisak*) ;;
+            *) echo "Expected the kisak-mesa driver" >&2; exit 1 ;;
+          esac
+          docker run --rm lemonade:test vulkaninfo --summary
+
       - name: Run container
         run: |
           docker run -d \

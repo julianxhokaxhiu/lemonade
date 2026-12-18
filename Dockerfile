@@ -52,18 +52,34 @@ RUN echo "=== Build directory contents ===" && \
 # # ============================================================
 FROM ubuntu:24.04
 
+# Use the latest stable Mesa builds for Ubuntu 24.04 from kisak-mesa.
 # vLLM/Triton JIT-compiles native launcher modules at runtime.
-# apt is retried for the same reason as in the build stage.
 RUN for attempt in 1 2 3 4 5; do \
+        apt-get update -o APT::Update::Error-Mode=any && apt-get install -y ca-certificates curl gpg \
+        && break; \
+        if [ "$attempt" -eq 5 ]; then \
+            echo "apt-get failed after 5 attempts" >&2; \
+            exit 1; \
+        fi; \
+        echo "apt-get failed (attempt $attempt/5), retrying in 60s" >&2; \
+        sleep 60; \
+    done \
+    && curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xEB8B81E14DA65431D7504EA8F63F0F2B90935439" \
+        -o /usr/share/keyrings/kisak-mesa.asc \
+    && test "$(gpg --batch --show-keys --with-colons /usr/share/keyrings/kisak-mesa.asc | awk -F: '$1 == "fpr" {print $10}')" \
+        = "EB8B81E14DA65431D7504EA8F63F0F2B90935439" \
+    && echo "deb [signed-by=/usr/share/keyrings/kisak-mesa.asc] https://ppa.launchpadcontent.net/kisak/kisak-mesa/ubuntu noble main" \
+        > /etc/apt/sources.list.d/kisak-mesa.list \
+    && for attempt in 1 2 3 4 5; do \
         apt-get update -o APT::Update::Error-Mode=any && apt-get install -y \
             build-essential \
             libcurl4 \
-            curl \
             libssl3 \
             zlib1g \
             libdrm2 \
             vulkan-tools \
             libvulkan1 \
+            mesa-vulkan-drivers \
             unzip \
             xz-utils \
             libgomp1 \
