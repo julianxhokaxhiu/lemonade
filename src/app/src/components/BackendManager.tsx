@@ -1543,13 +1543,13 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
       </article>
     );
   }, [
+    handleKeyholeRetune, keyholeTuning, keyholeTuningError, resettingKeyhole, t,
     backendTunings, downloadItems, handleAction,
     handleFlmBuildChange,
-    handleInstall, handleUninstall, handleKeyholeRetune, installing,
-    keyholeTuning, keyholeTuningError, resettingKeyhole,
+    handleInstall, handleUninstall, installing,
     runtimeConfig,
     savingFlmBuild,
-    showLogos, showTech, sysInfo, t,
+    showLogos, showTech, sysInfo,
   ]);
 
 
