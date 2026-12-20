@@ -750,7 +750,16 @@ export function recipeOptionsForCapability(
     case 'chat':
     case 'vision':
     case 'code':
-      return pickRecipeOptions(options, ['ctx_size', 'parallel_requests', 'llamacpp_backend', 'llamacpp_device', 'llamacpp_args', 'mmproj_enabled', 'flm_args', 'hipfire_args', 'vllm_backend', 'vllm_args', 'strata_backend', 'strata_parallel', 'strata_args', 'merge_args']);
+      return pickRecipeOptions(options, [
+        'ctx_size', 'parallel_requests',
+        'llamacpp_backend', 'llamacpp_device', 'llamacpp_args',
+        'mmproj_enabled',
+        'flm_args',
+        'hipfire_args',
+        'vllm_backend', 'vllm_args',
+        'strata_backend', 'strata_parallel', 'strata_args',
+        'merge_args',
+      ]);
     case 'all':
     default:
       return { ...options };

@@ -226,11 +226,10 @@ def render_readme_matrix(recipes: dict) -> str:
         "      <th>OS</th>",
         "    </tr>",
         "  </thead>",
-        "  <tbody>",
     ]
     for mod in _ordered_modalities(by_mod):
+        out.append("  <tbody>")
         recipes_in = by_mod[mod]
-        mod_span = sum(len(merged) for _, _, merged in recipes_in)
         first_mod = True
         for recipe, info, merged in recipes_in:
             engine = f"<code>{recipe}</code>"
@@ -239,7 +238,7 @@ def render_readme_matrix(recipes: dict) -> str:
                 out.append("    <tr>")
                 if first_mod:
                     out.append(
-                        f'      <td rowspan="{mod_span}"><strong>{mod}</strong></td>'
+                        f'      <td rowspan="0"><strong>{mod}</strong></td>'
                     )
                     first_mod = False
                 if first_recipe:
@@ -251,8 +250,8 @@ def render_readme_matrix(recipes: dict) -> str:
                 out.append(f"      <td>{_code_devices(d['summary'])}</td>")
                 out.append(f"      <td>{_fmt_os(d['os'])}</td>")
                 out.append("    </tr>")
+        out.append("  </tbody>")
     out += [
-        "  </tbody>",
         "</table>",
         "",
         "† experimental backend, ‡ guest backend. See "
@@ -360,12 +359,6 @@ def render_config_example(config: dict) -> str:
     return "```json\n" + json.dumps(cfg, indent=2) + "\n```"
 
 
-def render_recipe_values(recipes: dict) -> str:
-    # Inline list of recipe values for `--recipe`, plus the collection orchestrator.
-    rs = [r for r, _ in _ordered(recipes)] + ["collection.omni"]
-    return ", ".join(f"`{r}`" for r in rs)
-
-
 def render_npu_exclusivity(recipes: dict) -> str:
     npu = [
         r
@@ -384,8 +377,7 @@ def render_overview(recipes: dict) -> str:
         "| Recipe | Name | Selectable backend | Uses ctx_size | Backends |",
         "|--------|------|--------------------|---------------|----------|",
     ]
-    for recipe in sorted(recipes):
-        info = recipes[recipe]
+    for recipe, info in _ordered(recipes):
         if "display_name" not in info:
             continue  # not a descriptor-backed recipe on this run
         backends = sorted({b["backend"] for b in info.get("support", [])}) or sorted(
@@ -408,8 +400,7 @@ def render_support_matrix(recipes: dict) -> str:
         "| Recipe | Backend | Tier | Format | OS | Device families |",
         "|--------|---------|------|--------|----|-----------------|",
     ]
-    for recipe in sorted(recipes):
-        info = recipes[recipe]
+    for recipe, info in _ordered(recipes):
         for row in info.get("support", []):
             fams = []
             for d in row.get("devices", []):
@@ -430,8 +421,7 @@ def render_support_matrix(recipes: dict) -> str:
 
 def render_options(recipes: dict) -> str:
     blocks = []
-    for recipe in sorted(recipes):
-        info = recipes[recipe]
+    for recipe, info in _ordered(recipes):
         opts = info.get("options")
         if not opts:
             continue
@@ -567,13 +557,6 @@ def main() -> int:
         / "guide"
         / "cli.md": {
             "sections": {"cli-recipe-options": render_cli_recipe_options(recipes)},
-        },
-        REPO_ROOT
-        / "docs"
-        / "guide"
-        / "configuration"
-        / "custom-models.md": {
-            "sections": {"recipe-values": render_recipe_values(recipes)},
         },
         REPO_ROOT
         / "docs"

@@ -1422,6 +1422,14 @@ interface BackendArgsFieldProps {
   onChange: (next: string) => void;
 }
 
+const BACKEND_ARGS_PRESENTATION: Partial<Record<keyof RecipeOptions, {
+  exampleArgs?: string;
+  engineParameters?: boolean;
+}>> = {
+  hipfire_args: { exampleArgs: '--spec off', engineParameters: true },
+  strata_args: { exampleArgs: '--pool-workers 4' },
+};
+
 /** The args a model loads with, as a field per sampler plus whatever is left.
     Both halves compose back into one string, which is what actually gets sent. */
 const BackendArgsField: React.FC<BackendArgsFieldProps> = ({
@@ -2107,8 +2115,8 @@ const ModelConfigurationTab: React.FC<{
           value={draftValue}
           specs={samplerFieldsForRecipe(activeRecipeForModel(model), optionalDisplayValue(model.checkpoint))}
           fallbackArgs={optionalDisplayValue(serverDefaultRecipeOptions[key])}
-          exampleArgs={key === 'strata_args' ? '--pool-workers 4' : key === 'hipfire_args' ? '--spec off' : undefined}
-          engineParameters={key === 'hipfire_args'}
+          exampleArgs={BACKEND_ARGS_PRESENTATION[key]?.exampleArgs}
+          engineParameters={BACKEND_ARGS_PRESENTATION[key]?.engineParameters}
           onChange={next => setRecipeDraft(prev => ({ ...prev, [draftKey]: next }))}
         />
       );

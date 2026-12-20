@@ -1255,9 +1255,10 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
             const badge = stateBadge(info.state);
             const cellKey = backendKey(recipe, backend);
             const canEditArgs = backendArgsTarget(runtimeConfig, cellKey) !== null;
-            const isInstalling = installing === cellKey || (recipe === 'flm' && savingFlmBuild);
+            const runtimeBusy = recipe === 'flm' && savingFlmBuild;
             const backendDownload = downloadItems.find(download => backendDownloadMatches(download, recipe, backend));
             const showBackendProgress = Boolean(backendDownload && (isDownloadActive(backendDownload) || backendDownload.status === 'paused'));
+            const isInstalling = installing === cellKey || runtimeBusy;
             const tuning = backendTunings[cellKey] || null;
             const name = `${engineName} · ${backend}`;
             const version = cleanString(info.version);
@@ -1478,7 +1479,14 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
         </div>
       </article>
     );
-  }, [backendTunings, downloadItems, handleAction, handleFlmBuildChange, handleInstall, handleUninstall, installing, runtimeConfig, savingFlmBuild, showLogos, showTech, sysInfo]);
+  }, [
+    backendTunings, downloadItems, handleAction,
+    handleFlmBuildChange,
+    handleInstall, handleUninstall, installing,
+    runtimeConfig,
+    savingFlmBuild,
+    showLogos, showTech, sysInfo,
+  ]);
 
 
   const isUpdatesView = viewFilter === 'updates';
