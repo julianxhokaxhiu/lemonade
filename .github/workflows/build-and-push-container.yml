@@ -10,8 +10,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Git tag to build (e.g. v9.1.1)"
-        required: true
+        description: "Git tag to build (e.g. v9.1.1); leave blank for the fork's main edge build"
+        required: false
       add_latest:
         description: "Also tag this image as latest"
         type: boolean
@@ -37,7 +37,11 @@ jobs:
 
       - name: Determine tag
         id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          ADD_LATEST: ${{ inputs.add_latest }}
         run: |
+          set -euo pipefail
           if [ "${{ github.event_name }}" = "push" ]; then
             if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
               # Tagged release: publish the version tag and move latest.
@@ -55,11 +59,30 @@ jobs:
               echo "sha_tag=sha-$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
               echo "push_latest=false" >> $GITHUB_OUTPUT
             fi
+          elif [ -n "$INPUT_TAG" ]; then
+            echo "tag=$INPUT_TAG" >> $GITHUB_OUTPUT
+            echo "push_latest=$ADD_LATEST" >> $GITHUB_OUTPUT
+            git checkout "refs/tags/$INPUT_TAG"
+          elif [ "$GITHUB_REPOSITORY" = "julianxhokaxhiu/lemonade" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "tag=edge" >> $GITHUB_OUTPUT
+            echo "sha_tag=sha-$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+            echo "push_latest=false" >> $GITHUB_OUTPUT
           else
-            echo "tag=${{ inputs.tag }}" >> $GITHUB_OUTPUT
-            echo "push_latest=${{ inputs.add_latest }}" >> $GITHUB_OUTPUT
-            git checkout "refs/tags/${{ inputs.tag }}"
+            echo "Select main in the fork for an edge build, or provide a Git tag." >&2
+            exit 1
           fi
+
+      - name: Merge backend branches into the edge build
+        id: merge
+        if: >-
+          github.repository == 'julianxhokaxhiu/lemonade' &&
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tag == ''))
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --prune origin '+refs/heads/backend/*:refs/remotes/origin/backend/*'
+          bash merge-backends.sh --apply-remote
+          echo "sha_tag=sha-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Stamp version
         run: |
@@ -84,5 +107,5 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.tag }}
-            ${{ steps.tag.outputs.sha_tag != '' && format('{0}/{1}:{2}', env.REGISTRY, env.IMAGE_NAME, steps.tag.outputs.sha_tag) || '' }}
+            ${{ (steps.merge.outputs.sha_tag || steps.tag.outputs.sha_tag) != '' && format('{0}/{1}:{2}', env.REGISTRY, env.IMAGE_NAME, (steps.merge.outputs.sha_tag || steps.tag.outputs.sha_tag)) || '' }}
             ${{ steps.tag.outputs.push_latest == 'true' && format('{0}/{1}:latest', env.REGISTRY, env.IMAGE_NAME) || '' }}
