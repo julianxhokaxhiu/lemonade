@@ -1,9 +1,9 @@
 const BACKEND_PRESENTATION: Record<string, { compact: string; label: string; color: string }> = {
   llamacpp: { compact: 'llama.cpp', label: 'llama.cpp', color: 'var(--backend-llamacpp)' },
+  keyhole: { compact: 'Keyhole', label: 'Keyhole', color: 'var(--backend-other)' },
   strata: { compact: 'Strata', label: 'Strata', color: 'var(--backend-strata)' },
   vllm: { compact: 'vLLM', label: 'vLLM', color: 'var(--backend-vllm)' },
   flm: { compact: 'FLM', label: 'FastFlowLM', color: 'var(--backend-flm)' },
-  keyhole: { compact: 'Keyhole', label: 'Keyhole', color: 'var(--backend-other)' },
   'ryzenai-llm': { compact: 'RyzenAI', label: 'RyzenAI', color: 'var(--backend-ryzenai)' },
   'sd-cpp': { compact: 'SD.cpp', label: 'Stable Diffusion', color: 'var(--backend-sd-cpp)' },
   thenoise: { compact: 'TheNoise', label: 'TheNoise', color: 'var(--backend-other)' },

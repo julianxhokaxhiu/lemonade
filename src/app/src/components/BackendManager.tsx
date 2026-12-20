@@ -72,6 +72,7 @@ interface SystemInfoData {
 /** User-facing labels for recipes */
 const RECIPE_LABELS: Record<string, string> = {
   llamacpp:       'llama.cpp',
+  keyhole:        'Keyhole',
   strata:         'Strata',
   onnxruntime:    'ONNX Runtime',
   whispercpp:     'whisper.cpp',
@@ -79,7 +80,6 @@ const RECIPE_LABELS: Record<string, string> = {
   'sd-cpp':       'stable-diffusion.cpp',
   kokoro:         'Kokoro TTS',
   flm:            'FastFlowLM',
-  keyhole:        'Keyhole',
   'ryzenai-llm':  'RyzenAI',
   vllm:           'vLLM',
   acestep:         'ACE-Step',

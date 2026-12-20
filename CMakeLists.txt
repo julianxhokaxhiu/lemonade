@@ -224,6 +224,7 @@ set(LEMON_BACKENDS
     # "<recipe>|<stem>"
     "llamacpp|llamacpp"
     "llamacpp-hrx|hrx"
+    "keyhole|keyhole"
     "loom|loom"
     "strata|strata"
     "whispercpp|whispercpp"
@@ -231,7 +232,6 @@ set(LEMON_BACKENDS
     "kokoro|kokoro"
     "sd-cpp|sdcpp"
     "flm|fastflowlm"
-    "keyhole|keyhole"
     "ryzenai-llm|ryzenai"
     "vllm|vllm"
     "thenoise|thenoise"
@@ -2942,18 +2942,6 @@ if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_loom_cont
     add_cpp_ci_test(LoomContractTest CI ON COMMAND test_loom_contract)
 endif()
 
-if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_keyhole_catalog.cpp")
-    add_executable(test_keyhole_catalog test/cpp/test_keyhole_catalog.cpp)
-    target_include_directories(test_keyhole_catalog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/include")
-    target_link_libraries(test_keyhole_catalog PRIVATE nlohmann_json::nlohmann_json)
-    add_cpp_ci_test(KeyholeCatalogTest CI ON COMMAND test_keyhole_catalog)
-    if(NODE_EXECUTABLE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/keyhole_args.runtime.cjs")
-        add_cpp_ci_test(KeyholeEngineArgsTest CI ON
-            COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/keyhole_args.runtime.cjs"
-            DEPENDS test_keyhole_catalog)
-    endif()
-endif()
-
 # Job engine pure core: the `when`/`branch` expression evaluator + reference
 # resolution, and step-graph validation (forward-only ⇒ no loops). Header-only,
 # so these link only nlohmann/json.
@@ -2967,6 +2955,18 @@ if(BUILD_TESTING AND EXISTS "${_JOB_EXPR_TEST_SRC}")
     target_link_libraries(test_job_expr PRIVATE nlohmann_json::nlohmann_json)
     include(CTest)
     add_cpp_ci_test(JobExprTest CI ON COMMAND test_job_expr)
+endif()
+
+if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/cpp/test_keyhole_catalog.cpp")
+    add_executable(test_keyhole_catalog test/cpp/test_keyhole_catalog.cpp)
+    target_include_directories(test_keyhole_catalog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/include")
+    target_link_libraries(test_keyhole_catalog PRIVATE nlohmann_json::nlohmann_json)
+    add_cpp_ci_test(KeyholeCatalogTest CI ON COMMAND test_keyhole_catalog)
+    if(NODE_EXECUTABLE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/keyhole_args.runtime.cjs")
+        add_cpp_ci_test(KeyholeEngineArgsTest CI ON
+            COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/keyhole_args.runtime.cjs"
+            DEPENDS test_keyhole_catalog)
+    endif()
 endif()
 
 # Where video clips are kept, and the file names allowed to reach the disk.

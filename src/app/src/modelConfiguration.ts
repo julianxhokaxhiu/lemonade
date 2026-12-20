@@ -14,7 +14,6 @@ export interface RecipeOptions {
   strata_backend?: string;
   strata_parallel?: number;
   strata_args?: string;
-  keyhole_args?: string;
   llamacpp_backend?: string;
   llamacpp_device?: string;
   llamacpp_args?: string;
@@ -45,6 +44,7 @@ export interface RecipeOptions {
   trellis_device?: string;
   vllm_backend?: string;
   vllm_args?: string;
+  keyhole_args?: string;
   flm_args?: string;
   voice?: string;
   speed?: number;
@@ -547,11 +547,6 @@ export function modelDefaultRecipeOptions(model: ModelInfo | null | undefined, f
       ['recipe_options', 'flm_args'], ['options', 'flm_args'], ['flm_args'], ['args'],
     ]);
   }
-  if (recipe === 'keyhole') {
-    out.keyhole_args = readStringFromModelOrRecipe(model, [
-      ['recipe_options', 'keyhole_args'], ['options', 'keyhole_args'], ['keyhole_args'], ['args'],
-    ]);
-  }
   if (recipe === 'strata') {
     out.strata_backend = readStringFromModelOrRecipe(model, [
       ['recipe_options', 'strata_backend'], ['options', 'strata_backend'], ['strata_backend'],
@@ -570,6 +565,11 @@ export function modelDefaultRecipeOptions(model: ModelInfo | null | undefined, f
     ]) ?? backend;
     out.vllm_args = readStringFromModelOrRecipe(model, [
       ['recipe_options', 'vllm_args'], ['options', 'vllm_args'], ['vllm_args'], ['args'],
+    ]);
+  }
+  if (recipe === 'keyhole') {
+    out.keyhole_args = readStringFromModelOrRecipe(model, [
+      ['recipe_options', 'keyhole_args'], ['options', 'keyhole_args'], ['keyhole_args'], ['args'],
     ]);
   }
   if (recipe === 'ryzenai-llm') out.ctx_size = ctx;
