@@ -1416,13 +1416,21 @@ interface BackendArgsFieldProps {
   /** What lemond applies when the args key is sent unset. */
   fallbackArgs: string;
   exampleArgs?: string;
+  engineParameters?: boolean;
   onChange: (next: string) => void;
 }
+
+const BACKEND_ARGS_PRESENTATION: Partial<Record<keyof RecipeOptions, {
+  exampleArgs?: string;
+  engineParameters?: boolean;
+}>> = {
+  strata_args: { exampleArgs: '--pool-workers 4' },
+};
 
 /** The args a model loads with, as a field per sampler plus whatever is left.
     Both halves compose back into one string, which is what actually gets sent. */
 const BackendArgsField: React.FC<BackendArgsFieldProps> = ({
-  fieldId, label, value, specs, fallbackArgs, exampleArgs, onChange,
+  fieldId, label, value, specs, fallbackArgs, exampleArgs, engineParameters, onChange,
 }) => {
   const { t } = useI18n();
   const split = useMemo(() => splitSamplerArgs(specs, value), [specs, value]);
@@ -1517,7 +1525,7 @@ const BackendArgsField: React.FC<BackendArgsFieldProps> = ({
             }}
           >
             <Icon name="chevron-right" size={12} className="detail-configuration__sampler-caret" aria-hidden="true" />
-            <span className="detail-configuration__sampler-toggle-label">{specs.some(spec => spec.kind === 'boolean') ? t('Engine parameters') : t('Detailed sampling parameters')}</span>
+            <span className="detail-configuration__sampler-toggle-label">{engineParameters || specs.some(spec => spec.kind === 'boolean') ? t('Engine parameters') : t('Detailed sampling parameters')}</span>
             {!detailsOpen && (
               <span className="detail-configuration__sampler-folded">
                 {foldedFlags || 'All on default'}
@@ -2104,7 +2112,8 @@ const ModelConfigurationTab: React.FC<{
           value={draftValue}
           specs={samplerFieldsForRecipe(activeRecipeForModel(model), optionalDisplayValue(model.checkpoint))}
           fallbackArgs={optionalDisplayValue(serverDefaultRecipeOptions[key])}
-          exampleArgs={key === 'strata_args' ? '--pool-workers 4' : undefined}
+          exampleArgs={BACKEND_ARGS_PRESENTATION[key]?.exampleArgs}
+          engineParameters={BACKEND_ARGS_PRESENTATION[key]?.engineParameters}
           onChange={next => setRecipeDraft(prev => ({ ...prev, [draftKey]: next }))}
         />
       );
