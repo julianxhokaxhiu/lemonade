@@ -9,28 +9,28 @@ the generator instead. Prose outside the markers is preserved. -->
 <!-- BEGIN GENERATED: backends-overview -->
 | Recipe | Name | Selectable backend | Uses ctx_size | Backends |
 |--------|------|--------------------|---------------|----------|
-| `acestep` | ACE-Step | yes | no | cuda, rocm, vulkan |
-| `ds4` | DwarfStar4 | no | yes | rocm |
-| `flm` | FastFlowLM NPU | no | yes | npu |
-| `gufo` | Gufo | no | yes | rocm |
-| `halogen` | Halogen | no | yes | rocm |
-| `keyhole` | Keyhole | no | yes | vulkan |
-| `kokoro` | Kokoro | no | no | cpu, metal |
 | `llamacpp` | Llama.cpp GPU | yes | yes | cpu, cuda, halobox, metal, nathanw, rocm, system, vulkan |
 | `llamacpp-hrx` | HRX GPU | no | yes | hrx |
+| `keyhole` | Keyhole | no | yes | vulkan |
 | `loom` | Loom | yes | no | hrx, system |
-| `moonshine` | Moonshine | no | no | cpu |
-| `onnxruntime` | ONNX Runtime | no | no | cpu |
-| `openmoss` | OpenMOSS TTS | yes | no | cuda, vulkan |
-| `rocmfpx` | ROCm FPX | no | yes | rocm |
-| `ryzenai-llm` | Ryzen AI LLM | no | yes | npu |
-| `sd-cpp` | StableDiffusion.cpp | yes | no | cpu, cuda, metal, rocm, vulkan |
 | `strata` | Strata | yes | yes | cuda, metal, rocm, sycl |
-| `thenoise` | TheNoise | yes | no | cuda, rocm |
-| `thinksound` | ThinkSound | yes | no | cuda, rocm, vulkan |
-| `trellis` | TRELLIS.2 | yes | no | cuda, cuda12, rocm, vulkan |
-| `vllm` | vLLM ROCm | yes | yes | rocm |
 | `whispercpp` | Whisper.cpp | yes | no | cpu, metal, npu, rocm, vulkan |
+| `moonshine` | Moonshine | no | no | cpu |
+| `kokoro` | Kokoro | no | no | cpu, metal |
+| `sd-cpp` | StableDiffusion.cpp | yes | no | cpu, cuda, metal, rocm, vulkan |
+| `flm` | FastFlowLM NPU | no | yes | npu |
+| `ryzenai-llm` | Ryzen AI LLM | no | yes | npu |
+| `vllm` | vLLM ROCm | yes | yes | rocm |
+| `thenoise` | TheNoise | yes | no | cuda, rocm |
+| `ds4` | DwarfStar4 | no | yes | rocm |
+| `rocmfpx` | ROCm FPX | no | yes | rocm |
+| `halogen` | Halogen | no | yes | rocm |
+| `gufo` | Gufo | no | yes | rocm |
+| `thinksound` | ThinkSound | yes | no | cuda, rocm, vulkan |
+| `acestep` | ACE-Step | yes | no | cuda, rocm, vulkan |
+| `onnxruntime` | ONNX Runtime | no | no | cpu |
+| `trellis` | TRELLIS.2 | yes | no | cuda, cuda12, rocm, vulkan |
+| `openmoss` | OpenMOSS TTS | yes | no | cuda, vulkan |
 <!-- END GENERATED: backends-overview -->
 
 ## Support matrix
@@ -40,17 +40,6 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 <!-- BEGIN GENERATED: backends-matrix -->
 | Recipe | Backend | Tier | Format | OS | Device families |
 |--------|---------|------|--------|----|-----------------|
-| `acestep` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `acestep` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `acestep` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `ds4` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `flm` | npu | core | native | linux, windows | amd_npu (XDNA2) |
-| `gufo` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `gufo` | rocm | guest | native | windows | amd_gpu (gfx1151) |
-| `halogen` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `keyhole` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64) |
-| `kokoro` | metal | core | native | macos | metal |
-| `kokoro` | cpu | core | native | linux, windows | cpu (x86_64) |
 | `llamacpp` | system | core | native | linux | cpu (arm64, x86_64) |
 | `llamacpp` | metal | core | native | macos | metal |
 | `llamacpp` | cuda | core | native | linux, windows | nvidia_gpu (sm_100, sm_120, sm_121, sm_75, sm_80, sm_86, sm_89, sm_90) |
@@ -60,43 +49,54 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `llamacpp` | nathanw | guest | container | linux | amd_gpu (gfx1151) |
 | `llamacpp` | halobox | guest | container | linux | amd_gpu (gfx1151) |
 | `llamacpp-hrx` | hrx | experimental | native | linux | amd_gpu (gfx1100, gfx1150, gfx1151) |
+| `keyhole` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64) |
 | `loom` | system | experimental | native | linux | amd_gpu (gfx1151, gfx1201) |
 | `loom` | hrx | experimental | native | linux, windows | amd_gpu (gfx1150, gfx1151, gfx120X) |
-| `moonshine` | cpu | core | python | windows | cpu (x86_64) |
-| `moonshine` | cpu | core | python | linux | cpu (arm64, x86_64) |
-| `moonshine` | cpu | core | python | macos | cpu (arm64) |
-| `onnxruntime` | cpu | experimental | native | windows | cpu (x86_64) |
-| `onnxruntime` | cpu | experimental | native | linux | cpu (arm64, x86_64) |
-| `onnxruntime` | cpu | experimental | native | macos | cpu (arm64) |
-| `openmoss` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `openmoss` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `rocmfpx` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `ryzenai-llm` | npu | core | native | windows | amd_npu (XDNA2) |
-| `sd-cpp` | metal | core | native | macos | metal |
-| `sd-cpp` | cuda | core | native | linux, windows | nvidia_gpu (sm_100, sm_120, sm_121, sm_75, sm_80, sm_86, sm_89, sm_90) |
-| `sd-cpp` | vulkan | core | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `sd-cpp` | rocm | core | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `sd-cpp` | cpu | core | native | linux, windows | cpu (x86_64) |
 | `strata` | cuda | experimental | python | linux, windows | nvidia_gpu (sm_120, sm_75, sm_86, sm_89) |
 | `strata` | rocm | experimental | python | linux, windows | amd_gpu (gfx1030, gfx1031, gfx1100, gfx1101, gfx1102, gfx1151, gfx1200, gfx1201) |
 | `strata` | sycl | experimental | python | linux | intel_gpu (arc) |
 | `strata` | cuda | experimental | python | linux | nvidia_gpu (sm_121) |
 | `strata` | metal | experimental | python | macos | metal |
-| `thenoise` | rocm | core | python | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `thenoise` | cuda | experimental | python | linux, windows | nvidia_gpu |
-| `thinksound` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `thinksound` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `thinksound` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `trellis` | cuda12 | experimental | native | linux, windows | nvidia_gpu (sm_60, sm_61, sm_62, sm_70, sm_72) |
-| `trellis` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `trellis` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `trellis` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `vllm` | rocm | experimental | python | linux | amd_gpu (gfx110X, gfx1150, gfx1151, gfx120X, gfx942, gfx950) |
 | `whispercpp` | npu | core | native | windows | amd_npu (XDNA2) |
 | `whispercpp` | metal | core | native | macos | metal |
 | `whispercpp` | vulkan | core | native | linux, windows | amd_gpu; cpu (x86_64) |
 | `whispercpp` | rocm | core | native | linux, windows | amd_gpu (gfx110X, gfx1150, gfx1151, gfx120X) |
 | `whispercpp` | cpu | core | native | linux, windows | cpu (x86_64) |
+| `moonshine` | cpu | core | python | windows | cpu (x86_64) |
+| `moonshine` | cpu | core | python | linux | cpu (arm64, x86_64) |
+| `moonshine` | cpu | core | python | macos | cpu (arm64) |
+| `kokoro` | metal | core | native | macos | metal |
+| `kokoro` | cpu | core | native | linux, windows | cpu (x86_64) |
+| `sd-cpp` | metal | core | native | macos | metal |
+| `sd-cpp` | cuda | core | native | linux, windows | nvidia_gpu (sm_100, sm_120, sm_121, sm_75, sm_80, sm_86, sm_89, sm_90) |
+| `sd-cpp` | vulkan | core | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `sd-cpp` | rocm | core | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `sd-cpp` | cpu | core | native | linux, windows | cpu (x86_64) |
+| `flm` | npu | core | native | linux, windows | amd_npu (XDNA2) |
+| `ryzenai-llm` | npu | core | native | windows | amd_npu (XDNA2) |
+| `vllm` | rocm | experimental | python | linux | amd_gpu (gfx110X, gfx1150, gfx1151, gfx120X, gfx942, gfx950) |
+| `thenoise` | rocm | core | python | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `thenoise` | cuda | experimental | python | linux, windows | nvidia_gpu |
+| `ds4` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `rocmfpx` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `halogen` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `gufo` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `gufo` | rocm | guest | native | windows | amd_gpu (gfx1151) |
+| `thinksound` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `thinksound` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `thinksound` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `acestep` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `acestep` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `acestep` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `onnxruntime` | cpu | experimental | native | windows | cpu (x86_64) |
+| `onnxruntime` | cpu | experimental | native | linux | cpu (arm64, x86_64) |
+| `onnxruntime` | cpu | experimental | native | macos | cpu (arm64) |
+| `trellis` | cuda12 | experimental | native | linux, windows | nvidia_gpu (sm_60, sm_61, sm_62, sm_70, sm_72) |
+| `trellis` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `trellis` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `trellis` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `openmoss` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `openmoss` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
 <!-- END GENERATED: backends-matrix -->
 
 > **Note:** The `llamacpp` `rocm` row lists `linux, windows` for the family as a
@@ -109,42 +109,6 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 ## Recipe options
 
 <!-- BEGIN GENERATED: backend-options -->
-#### `acestep` — ACE-Step
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `acestep_device` | `--acestep-device` | DEVICES | "" | GPU to use: ROCm0, CUDA1, ... or a GPU's uuid or pci_bus_id from system-info; auto selects automatically |
-| `acestep_backend` | `--acestep` | BACKEND | "" | ACE-Step backend to use |
-
-#### `ds4` — DwarfStar4
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `ds4_args` | `--ds4-args` | ARGS | "" | Custom arguments to pass to ds4-server |
-
-#### `flm` — FastFlowLM NPU
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `flm_args` | `--flm-args` | ARGS | "" | Safe flm serve tuning args: --pmode, --prefill-chunk-len, --img-pre-resize, --socket, --q-len, --preemption |
-
-#### `gufo` — Gufo
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `gufo_args` | `--gufo-args` | ARGS | "" | Custom arguments to pass to gufo serve llm |
-| `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, each with the full context size (1-8; 0 = backend default, usually one); reload required |
-
-#### `keyhole` — Keyhole
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `keyhole_args` | `--keyhole-args` | ARGS | "" | Keyhole engine serve tuning arguments |
-
 #### `llamacpp` — Llama.cpp GPU
 
 | Option | CLI flag | Type | Default | Description |
@@ -162,6 +126,13 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
 | `hrx_args` | `--hrx-args` | ARGS | "" | Custom arguments to pass to the HRX llama-server |
 
+#### `keyhole` — Keyhole
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `keyhole_args` | `--keyhole-args` | ARGS | "" | Keyhole engine serve tuning arguments |
+
 #### `loom` — Loom
 
 | Option | CLI flag | Type | Default | Description |
@@ -170,33 +141,27 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `loom_args` | `--loom-args` | ARGS | "" | Custom arguments to pass to loom-serve |
 | `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, on an elastic KV pool (1-8; 0 = the card's setting); reload required |
 
+#### `strata` — Strata
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `strata_backend` | `--strata` | BACKEND | "" | Strata backend to use |
+| `strata_parallel` | `--strata-parallel` | SIZE | 1 | Concurrent Strata slots (1-8); each slot allocates its own context |
+| `strata_args` | `--strata-args` | ARGS | "" | Additional Strata engine arguments; model, context and serving mode are managed by Lemonade |
+
+#### `whispercpp` — Whisper.cpp
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `whispercpp_backend` | `--whispercpp` | BACKEND | "" | WhisperCpp backend to use |
+| `whispercpp_args` | `--whispercpp-args` | ARGS | "" | Custom arguments to pass to whisper-server |
+
 #### `moonshine` — Moonshine
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `moonshine_args` | `--moonshine-args` | ARGS | "" | Custom arguments to pass to moonshine-server |
-
-#### `onnxruntime` — ONNX Runtime
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `onnxruntime_args` | `--onnxruntime-args` | ARGS | "" | Custom arguments to pass to ort-server |
-
-#### `openmoss` — OpenMOSS TTS
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `openmoss_device` | `--openmoss-device` | DEVICES | "" | GPU to use: CUDA0, CUDA1, ... or a GPU's uuid from system-info; auto selects automatically |
-| `openmoss_backend` | `--openmoss` | BACKEND | "" | OpenMOSS TTS backend to use |
-| `pcm_sample_rate` | — | SIZE | 0 | Sample rate of the PCM this model emits, reported as X-MOSS-Sample-Rate (0 omits the header) |
-| `pcm_channels` | — | SIZE | 0 | Channel count of the PCM this model emits, reported as X-MOSS-Channels (0 omits the header) |
-
-#### `rocmfpx` — ROCm FPX
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `rocmfpx_args` | `--rocmfpx-args` | ARGS | "" | Custom arguments to pass to the ROCm FPX llama-server |
 
 #### `sd-cpp` — StableDiffusion.cpp
 
@@ -215,14 +180,20 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `fps` | — | SIZE | 16 | Video frames per second |
 | `soft_pixel_cap` | — | SIZE | 0 | Largest output area, in pixels, that images/edits infers from the first reference image when size is omitted (0 = server default) |
 
-#### `strata` — Strata
+#### `flm` — FastFlowLM NPU
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `strata_backend` | `--strata` | BACKEND | "" | Strata backend to use |
-| `strata_parallel` | `--strata-parallel` | SIZE | 1 | Concurrent Strata slots (1-8); each slot allocates its own context |
-| `strata_args` | `--strata-args` | ARGS | "" | Additional Strata engine arguments; model, context and serving mode are managed by Lemonade |
+| `flm_args` | `--flm-args` | ARGS | "" | Safe flm serve tuning args: --pmode, --prefill-chunk-len, --img-pre-resize, --socket, --q-len, --preemption |
+
+#### `vllm` — vLLM ROCm
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `vllm_backend` | `--vllm` | BACKEND | "" | vLLM backend to use |
+| `vllm_args` | `--vllm-args` | ARGS | "" | Custom arguments to pass to vllm-server |
 
 #### `thenoise` — TheNoise
 
@@ -247,12 +218,47 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `lora_specs` | — | ARGS | "" | Comma-separated LoRA specs, e.g. "style:0.8,sub/detail:0.5" |
 | `soft_pixel_cap` | — | SIZE | 0 | Largest output area, in pixels, that images/edits infers from the first reference image when size is omitted (0 = server default) |
 
+#### `ds4` — DwarfStar4
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `ds4_args` | `--ds4-args` | ARGS | "" | Custom arguments to pass to ds4-server |
+
+#### `rocmfpx` — ROCm FPX
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `rocmfpx_args` | `--rocmfpx-args` | ARGS | "" | Custom arguments to pass to the ROCm FPX llama-server |
+
+#### `gufo` — Gufo
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `gufo_args` | `--gufo-args` | ARGS | "" | Custom arguments to pass to gufo serve llm |
+| `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, each with the full context size (1-8; 0 = backend default, usually one); reload required |
+
 #### `thinksound` — ThinkSound
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `thinksound_device` | `--thinksound-device` | DEVICES | "" | GPU to use: ROCm0, CUDA1, ... or a GPU's uuid or pci_bus_id from system-info; auto selects automatically |
 | `thinksound_backend` | `--thinksound` | BACKEND | "" | ThinkSound backend to use |
+
+#### `acestep` — ACE-Step
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `acestep_device` | `--acestep-device` | DEVICES | "" | GPU to use: ROCm0, CUDA1, ... or a GPU's uuid or pci_bus_id from system-info; auto selects automatically |
+| `acestep_backend` | `--acestep` | BACKEND | "" | ACE-Step backend to use |
+
+#### `onnxruntime` — ONNX Runtime
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `onnxruntime_args` | `--onnxruntime-args` | ARGS | "" | Custom arguments to pass to ort-server |
 
 #### `trellis` — TRELLIS.2
 
@@ -262,20 +268,14 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `trellis_backend` | `--trellis` | BACKEND | "" | Trellis backend to use |
 | `trellis_args` | `--trellis-args` | ARGS | "" | Custom arguments to pass to trellis-server |
 
-#### `vllm` — vLLM ROCm
+#### `openmoss` — OpenMOSS TTS
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `vllm_backend` | `--vllm` | BACKEND | "" | vLLM backend to use |
-| `vllm_args` | `--vllm-args` | ARGS | "" | Custom arguments to pass to vllm-server |
-
-#### `whispercpp` — Whisper.cpp
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `whispercpp_backend` | `--whispercpp` | BACKEND | "" | WhisperCpp backend to use |
-| `whispercpp_args` | `--whispercpp-args` | ARGS | "" | Custom arguments to pass to whisper-server |
+| `openmoss_device` | `--openmoss-device` | DEVICES | "" | GPU to use: CUDA0, CUDA1, ... or a GPU's uuid from system-info; auto selects automatically |
+| `openmoss_backend` | `--openmoss` | BACKEND | "" | OpenMOSS TTS backend to use |
+| `pcm_sample_rate` | — | SIZE | 0 | Sample rate of the PCM this model emits, reported as X-MOSS-Sample-Rate (0 omits the header) |
+| `pcm_channels` | — | SIZE | 0 | Channel count of the PCM this model emits, reported as X-MOSS-Channels (0 omits the header) |
 <!-- END GENERATED: backend-options -->
 
 ### Windows ROCm device selection
