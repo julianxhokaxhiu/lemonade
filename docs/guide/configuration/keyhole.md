@@ -68,9 +68,11 @@ disable automatic tuning; Keyhole can still use previously saved results.
 ## Memory and context
 
 By default, Keyhole selects VRAM and RAM budgets and streams remaining experts
-from storage. Automatic context uses Keyhole's hardware-aware default, at most
+from storage. On Windows, Keyhole uses the engine's GPU detection to choose
+hardware-aware defaults, including on systems with multiple GPUs. Automatic
+context uses Keyhole's hardware-aware default, at most
 131,072 tokens unless a Keyhole setting overrides it. An explicit `--ctx-size`
-can reach the model's Keyhole-reported limit, up to 524,288 tokens in v0.1.22,
+can reach the model's Keyhole-reported limit, up to 524,288 tokens in v0.1.23,
 subject to available hardware.
 
 ## Engine arguments

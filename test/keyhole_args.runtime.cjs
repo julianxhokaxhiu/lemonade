@@ -41,7 +41,7 @@ try {
   moduleFile('models/download.mjs', 'export const present = () => true;');
   moduleFile('pc.mjs', 'export const parts = async () => ({ gpu: { name: process.env.MOCK_GPU || "GPU", driver: process.env.MOCK_DRIVER || "driver" } });');
   moduleFile('settings.mjs', 'export const store = () => ({ get: () => ({}) });');
-  moduleFile('version.mjs', 'export const VERSION = process.env.MOCK_VERSION || "0.1.22";');
+  moduleFile('version.mjs', 'export const VERSION = process.env.MOCK_VERSION || "0.1.23";');
   moduleFile('tune.mjs', `
     import fs from "node:fs";
     import path from "node:path";
@@ -158,7 +158,7 @@ try {
   assert.equal(calls().length, 3, 'another model is tuned independently');
   assert.equal(tune('inconclusive', { MOCK_DRIVER: 'new-driver' }).status, 0);
   assert.equal(calls().length, 4, 'driver changes invalidate the attempt marker');
-  assert.equal(tune('inconclusive', { MOCK_VERSION: '0.1.23' }).status, 0);
+  assert.equal(tune('inconclusive', { MOCK_VERSION: '0.1.24' }).status, 0);
   assert.equal(calls().length, 5, 'backend updates invalidate the attempt marker');
   fs.writeFileSync(path.join(models, 'model'), 'updated');
   assert.equal(tune('inconclusive').status, 0);
@@ -180,7 +180,7 @@ try {
     assert.equal(calls().filter(c => c.model === failure).length, 1, 'engine failures are remembered');
     assert.equal(tune(failure, { MOCK_DRIVER: 'updated-driver' }).status, 0);
     assert.equal(calls().filter(c => c.model === failure).length, 2, 'driver updates retry engine failures');
-    assert.equal(tune(failure, { MOCK_VERSION: '0.1.23' }).status, 0);
+    assert.equal(tune(failure, { MOCK_VERSION: '0.1.24' }).status, 0);
     assert.equal(calls().filter(c => c.model === failure).length, 3, 'backend updates retry engine failures');
   }
   for (const refusal of ['busy', 'cancelled', 'signal']) {
