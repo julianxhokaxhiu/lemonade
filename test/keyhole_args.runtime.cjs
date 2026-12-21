@@ -20,7 +20,8 @@ try {
   moduleFile('common.mjs', 'export const KEYHOLE = process.env.MOCK_ROOT, DATA = KEYHOLE; export const engineExe = () => "engine";');
   moduleFile('cli.mjs', `
     export const startOf = name => ({ word: name, file: { id: name, shards: [{ name: "model" }] } });
-    export const choices = (start, { flags }) => ({ vars: { ...flags, KEYHOLE_TUNED: process.env.KEYHOLE_TUNED }, flags: [] });
+    export const choices = (start, { flags }) => ({ vars: { ...flags, KEYHOLE_TUNED: process.env.KEYHOLE_TUNED,
+      ...(flags.KEYHOLE_RAM_GB === "12" && { KEYHOLE_RAM_ROOMS: "1" }) }, flags: [] });
   `);
   moduleFile('engine/modes.mjs', `
     export const plan = (word, vars) => ({
@@ -32,7 +33,7 @@ try {
   moduleFile('engine/rig.mjs', 'export const take = async () => ({ release() {} });');
   moduleFile('engine/serve.mjs', `
     export const launch = ({ program, args, env }) => {
-      console.log(JSON.stringify({ program, args, shed: env.KEYHOLE_SHED }));
+      console.log(JSON.stringify({ program, args, shed: env.KEYHOLE_SHED, rooms: env.KEYHOLE_RAM_ROOMS }));
       return { child: { pid: 1 }, ended: Promise.resolve(1), stop() {} };
     };
   `);
@@ -40,7 +41,7 @@ try {
   moduleFile('models/download.mjs', 'export const present = () => true;');
   moduleFile('pc.mjs', 'export const parts = async () => ({ gpu: { name: process.env.MOCK_GPU || "GPU", driver: process.env.MOCK_DRIVER || "driver" } });');
   moduleFile('settings.mjs', 'export const store = () => ({ get: () => ({}) });');
-  moduleFile('version.mjs', 'export const VERSION = process.env.MOCK_VERSION || "0.1.21";');
+  moduleFile('version.mjs', 'export const VERSION = process.env.MOCK_VERSION || "0.1.22";');
   moduleFile('tune.mjs', `
     import fs from "node:fs";
     import path from "node:path";
@@ -55,8 +56,8 @@ try {
   moduleFile('tune/command.mjs', `
     import fs from "node:fs";
     import path from "node:path";
-    export const tuneCommand = async ({ file, args, check }) => {
-      fs.appendFileSync(process.env.MOCK_TUNE_LOG, JSON.stringify({ model: file.id, args, check }) + "\\n");
+    export const tuneCommand = async ({ file, args, check, env }) => {
+      fs.appendFileSync(process.env.MOCK_TUNE_LOG, JSON.stringify({ model: file.id, args, check, rooms: env.KEYHOLE_RAM_ROOMS }) + "\\n");
       if (process.env.MOCK_FAIL) {
         const failure = process.env.MOCK_FAIL;
         if (failure === "signal") {
@@ -96,7 +97,9 @@ try {
     '--ctx', '8192', '--ram-gb', '24', '--draft', '8', '--port', '8123',
   ]);
   assert.equal(custom.shed, '1000');
+  assert.equal(custom.rooms, '1', 'explicit RAM budget reaches the memory planner');
   const automatic = run('', ['--batch', '256']);
+  assert.equal(automatic.rooms, undefined, 'automatic RAM planning is preserved');
   assert.deepEqual(automatic.args.slice(0, 6), ['model', 'warm', '--batch', '256', '--ctx', '32768']);
   assert.equal(automatic.args[automatic.args.indexOf('--head') + 1], 'default');
   assert.equal(automatic.args[automatic.args.indexOf('--ram-gb') + 1], '24');
@@ -144,6 +147,7 @@ try {
   assert.equal(tune('first', { MOCK_OUTCOME: 'tuned' }, ['--ram-gb', '12', '--no-mtp']).status, 0);
   assert.deepEqual(calls()[0].args, ['model', 'warm', '--ram-gb', '12', '--no-mtp',
     '--ctx', '32768', '--ram-gb', '24', '--draft', '8']);
+  assert.equal(calls()[0].rooms, '1', 'tuning uses the same RAM planning as serving');
   assert.equal(tune('first').status, 0);
   assert.equal(calls().length, 1, 'saved tune is reused');
 
@@ -154,7 +158,7 @@ try {
   assert.equal(calls().length, 3, 'another model is tuned independently');
   assert.equal(tune('inconclusive', { MOCK_DRIVER: 'new-driver' }).status, 0);
   assert.equal(calls().length, 4, 'driver changes invalidate the attempt marker');
-  assert.equal(tune('inconclusive', { MOCK_VERSION: '0.1.22' }).status, 0);
+  assert.equal(tune('inconclusive', { MOCK_VERSION: '0.1.23' }).status, 0);
   assert.equal(calls().length, 5, 'backend updates invalidate the attempt marker');
   fs.writeFileSync(path.join(models, 'model'), 'updated');
   assert.equal(tune('inconclusive').status, 0);
@@ -176,7 +180,7 @@ try {
     assert.equal(calls().filter(c => c.model === failure).length, 1, 'engine failures are remembered');
     assert.equal(tune(failure, { MOCK_DRIVER: 'updated-driver' }).status, 0);
     assert.equal(calls().filter(c => c.model === failure).length, 2, 'driver updates retry engine failures');
-    assert.equal(tune(failure, { MOCK_VERSION: '0.1.22' }).status, 0);
+    assert.equal(tune(failure, { MOCK_VERSION: '0.1.23' }).status, 0);
     assert.equal(calls().filter(c => c.model === failure).length, 3, 'backend updates retry engine failures');
   }
   for (const refusal of ['busy', 'cancelled', 'signal']) {

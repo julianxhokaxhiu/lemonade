@@ -71,6 +71,8 @@ const { pathToFileURL } = require("node:url");
     if (ctx) flags.KEYHOLE_CTX = ctx;
     const shed = extra.indexOf("--shed");
     if (shed !== -1) flags.KEYHOLE_SHED = extra[shed + 1];
+    const ram = extra.indexOf("--ram-gb");
+    if (ram !== -1) flags.KEYHOLE_RAM_GB = extra[ram + 1];
     const { vars, flags: settingsFlags } = choices(start, {
         flags, settings: store(path.join(DATA, "settings.json")).get(), pc: await parts()
     });

@@ -37,10 +37,12 @@ int main() {
     }
     const auto catalog = json::parse(R"({"models":[
         {"name":"Model-Q4","size":32000000000,"installed":true,"context":131072,"context_max":524288,"ram_gb":16},
-        {"name":"Model-Q8","size":60000000000,"installed":false,"context":65536,"context_max":131072,"ram_gb":null}
+        {"name":"Model-Q8","size":60000000000,"installed":false,"context":65536,"context_max":131072,"ram_gb":null},
+        {"name":"Qwen4-35B-A3B-UD-IQ2_XXS","size":23396782368,"installed":false,"context":131072,"context_max":524288,"ram_gb":8},
+        {"name":"Qwen4-35B-A3B-GSQ-RCO-Q3_K","size":38375223776,"installed":false,"context":131072,"context_max":524288,"ram_gb":14}
     ]})");
     const auto models = parse_catalog(catalog);
-    expect(models.size() == 2, "both models are discovered");
+    expect(models.size() == 4, "all models are discovered");
     expect(models[0].model_name == "Model-Q4-Keyhole" && models[0].checkpoint() == "Model-Q4",
            "public and upstream names are distinct");
     expect(models[0].downloaded && !models[1].downloaded && models[0].size == 32.0,
@@ -48,6 +50,10 @@ int main() {
     expect(models[0].min_resident_gb == 16 && models[0].max_context_window == 524288 &&
                models[0].extra<int64_t>("keyhole_auto_context", 0) == 131072,
            "memory and context metadata are preserved");
+    expect(models[2].checkpoint() == "Qwen4-35B-A3B-UD-IQ2_XXS" &&
+               models[3].model_name == "Qwen4-35B-A3B-GSQ-RCO-Q3_K-Keyhole" &&
+               models[3].min_resident_gb == 14 && models[3].max_context_window == 524288,
+           "new unsloth and GSQ-RCO variants retain their metadata");
     for (const auto& invalid : {json::object(), json::parse(R"({"models":[{"name":"x"}]})"),
                                 json::parse(R"({"models":[{"name":"x","size":1,"installed":false},{"name":"x","size":1,"installed":false}]})")}) {
         bool rejected = false;

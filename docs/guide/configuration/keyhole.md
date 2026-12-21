@@ -13,6 +13,10 @@ lemonade backends install keyhole:vulkan
 lemonade list
 ```
 
+The catalog includes Qwen4-35B-A3B's smaller unsloth and GSQ-RCO
+quantizations, in addition to the existing models. Keyhole selects per-expert
+RAM storage automatically when appropriate for the model and hardware.
+
 Keyhole manages its own model downloads in Lemonade's cache. Its JSON progress
 includes all model and companion files, including files already present and
 resumed downloads. Lemonade's model update checks do not check
@@ -66,7 +70,7 @@ disable automatic tuning; Keyhole can still use previously saved results.
 By default, Keyhole selects VRAM and RAM budgets and streams remaining experts
 from storage. Automatic context uses Keyhole's hardware-aware default, at most
 131,072 tokens unless a Keyhole setting overrides it. An explicit `--ctx-size`
-can reach the model's Keyhole-reported limit, up to 524,288 tokens in v0.1.21,
+can reach the model's Keyhole-reported limit, up to 524,288 tokens in v0.1.22,
 subject to available hardware.
 
 ## Engine arguments

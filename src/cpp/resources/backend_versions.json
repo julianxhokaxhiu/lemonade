@@ -669,7 +669,7 @@
     "metal": "b21"
   },
   "keyhole": {
-    "vulkan": "v0.1.21"
+    "vulkan": "v0.1.22"
   },
   "vllm": {
     "comment": "AMD's vLLM device-all bundle (every supported GPU in one file), one pin per ROCm channel. 'rocm-stable' is built on a released ROCm, from https://rocm.frameworks.amd.com/whl-multi-arch/vllm/tarball/. 'rocm-nightly' is built on nightly ROCm, from https://rocm.frameworks-nightlies.amd.com/whl-multi-arch-staging/vllm/tarball/. Each pin is a dated file name without .tar.gz; never pin a -latest alias, which is overwritten by every publish. validate_vllm.yml bumps both weekly together with checksums.vllm.rocm-stable and checksums.vllm.rocm-nightly.",

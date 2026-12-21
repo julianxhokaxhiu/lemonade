@@ -26,6 +26,8 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {
     const flags = { KEYHOLE_MODELS: folder, KEYHOLE_CTX: "32768" };
     const shed = extra.indexOf("--shed");
     if (shed !== -1) flags.KEYHOLE_SHED = extra[shed + 1];
+    const ram = extra.indexOf("--ram-gb");
+    if (ram !== -1) flags.KEYHOLE_RAM_GB = extra[ram + 1];
     const selected = choices(start, { flags, settings: store(path.join(DATA, "settings.json")).get(), pc });
     const { vars } = selected;
     if (vars.KEYHOLE_TUNED === "0") {
