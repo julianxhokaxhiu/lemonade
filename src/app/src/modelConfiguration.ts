@@ -45,6 +45,7 @@ export interface RecipeOptions {
   trellis_device?: string;
   vllm_backend?: string;
   vllm_args?: string;
+  keyhole_args?: string;
   flm_args?: string;
   voice?: string;
   speed?: number;
@@ -572,6 +573,11 @@ export function modelDefaultRecipeOptions(model: ModelInfo | null | undefined, f
       ['recipe_options', 'vllm_args'], ['options', 'vllm_args'], ['vllm_args'], ['args'],
     ]);
   }
+  if (recipe === 'keyhole') {
+    out.keyhole_args = readStringFromModelOrRecipe(model, [
+      ['recipe_options', 'keyhole_args'], ['options', 'keyhole_args'], ['keyhole_args'], ['args'],
+    ]);
+  }
   if (recipe === 'ryzenai-llm') out.ctx_size = ctx;
 
   if (capability === 'image') {
@@ -756,6 +762,7 @@ export function recipeOptionsForCapability(
         'mmproj_enabled',
         'flm_args',
         'hipfire_args',
+        'keyhole_args',
         'vllm_backend', 'vllm_args',
         'strata_backend', 'strata_parallel', 'strata_args',
         'merge_args',

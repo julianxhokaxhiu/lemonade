@@ -119,6 +119,7 @@ function recipeDisplayLabel(recipe: string): string {
     case 'vllm': return 'vLLM';
     case 'sglang': return 'SGLang';
     case 'flm': return 'FastFlowLM';
+    case 'keyhole': return 'Keyhole';
     case 'ryzenai-llm': return 'RyzenAI';
     case 'sd-cpp': return 'Stable Diffusion';
     case 'thenoise': return 'TheNoise';
@@ -310,6 +311,7 @@ const TUNING_FIELD_LABELS: Partial<Record<keyof RecipeOptions, string>> = {
   trellis_backend: 'Backend',
   vllm_backend: 'Backend',
   vllm_args: 'Additional backend CLI arguments',
+  keyhole_args: 'Additional backend CLI arguments',
   flm_args: 'Additional backend CLI arguments',
   voice: 'Voice',
   speed: 'Speed',
@@ -321,6 +323,7 @@ const TUNING_FIELD_HINTS: Partial<Record<keyof RecipeOptions, string>> = {
   hipfire_args: 'Hipfire serve flags, applied on Load/Reload. Model, context and serving lifecycle are managed by Lemonade.',
   llamacpp_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
   vllm_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
+  keyhole_args: 'Keyhole engine serve flags, applied on Load/Reload. Model, context and port are managed by Lemonade.',
   whispercpp_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
   moonshine_backend: 'Backend for this model recipe. Switching back restores the last draft args for that backend in this browser session.',
   acestep_backend: 'ACE-Step accelerator backend for music generation.',
@@ -1429,6 +1432,7 @@ const BACKEND_ARGS_PRESENTATION: Partial<Record<keyof RecipeOptions, {
 }>> = {
   strata_args: { exampleArgs: '--pool-workers 4' },
   hipfire_args: { exampleArgs: '--spec off', engineParameters: true },
+  keyhole_args: { exampleArgs: '--ram-gb 16', engineParameters: true },
 };
 
 /** The args a model loads with, as a field per sampler plus whatever is left.
@@ -1775,7 +1779,7 @@ const ModelConfigurationTab: React.FC<{
   const ctxSizeId = `config-${name}-ctx_size`.replace(/[^a-zA-Z0-9_-]/g, '-');
   const ctxSliderId = `${ctxSizeId}-slider`;
   const info = systemInfo || {};
-  const ctxMin = 512;
+  const ctxMin = activeRecipe === 'keyhole' ? 4096 : 512;
   const ctxStep = 512;
   const positiveCtxValue = (value: unknown): number | undefined => {
     const n = parseNumberOrUndefined(String(value ?? ''));
@@ -1792,8 +1796,12 @@ const ModelConfigurationTab: React.FC<{
   // Auto tuning still shows a number: the one lemond resolved for the next load.
   const currentCtxSize = positiveCtxValue(ctxSizeDraft) ?? baseCtxSize;
   const autoTuneTooltip = isAutoTuning
-    ? 'Lemonade estimates the context size from available memory when the model loads. Uncheck to use a fixed value.'
-    : `Context size is fixed at ${currentCtxSize.toLocaleString()} tokens. Check Auto tune context size to let Lemonade estimate it from available memory at load time.`;
+    ? activeRecipe === 'keyhole'
+      ? 'Keyhole chooses the context size based on its settings and hardware. Uncheck to use a fixed value.'
+      : 'Lemonade estimates the context size from available memory when the model loads. Uncheck to use a fixed value.'
+    : activeRecipe === 'keyhole'
+      ? `Context size is fixed at ${currentCtxSize.toLocaleString()} tokens. Check Auto tune context size to use the automatic setting.`
+      : `Context size is fixed at ${currentCtxSize.toLocaleString()} tokens. Check Auto tune context size to let Lemonade estimate it from available memory at load time.`;
   const ctxMax = Math.max(
     ctxMin,
     currentCtxSize,

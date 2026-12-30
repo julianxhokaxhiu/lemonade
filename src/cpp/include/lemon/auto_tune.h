@@ -553,6 +553,11 @@ inline int64_t resolve_auto_ctx_size_for(const RecipeOptions& effective_options,
         return -2;  // Explicit value, no auto-resolution needed
     }
 
+    if (recipe == "keyhole") {
+        const auto size = model_info.extra<int64_t>("keyhole_auto_context", -1);
+        return size > 0 ? size : -1;
+    }
+
     if (is_encoder_decision_model(model_info)) {
         return model_info.max_context_window;
     }

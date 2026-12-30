@@ -72,6 +72,7 @@ interface SystemInfoData {
 /** User-facing labels for recipes */
 const RECIPE_LABELS: Record<string, string> = {
   llamacpp:       'llama.cpp',
+  keyhole:        'Keyhole',
   strata:         'Strata',
   onnxruntime:    'ONNX Runtime',
   whispercpp:     'whisper.cpp',
@@ -594,11 +595,14 @@ function devicesForBackend(recipe: string, backend: string, info: BackendInfo): 
   return [BACKEND_DEVICE[backend] || normalizeDeviceToken(backend)];
 }
 
-function canShowUninstall(info: BackendInfo): boolean {
-  if (info.can_uninstall === false) return false;
+function hasBackendFiles(info: BackendInfo): boolean {
   return info.state === 'installed'
     || info.state === 'update_required'
     || info.state === 'update_available';
+}
+
+function canShowUninstall(info: BackendInfo): boolean {
+  return info.can_uninstall !== false && hasBackendFiles(info);
 }
 
 function releaseLink(info: BackendInfo): string {
@@ -824,6 +828,9 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
   const [showLogos, setShowLogos] = useState(true);
   const [viewFilter, setViewFilter] = useState<BackendViewFilter>('all');
   const [installing, setInstalling] = useState<string | null>(null); // "recipe:backend"
+  const [keyholeTuning, setKeyholeTuning] = useState<boolean | null>(null);
+  const [keyholeTuningError, setKeyholeTuningError] = useState<string | null>(null);
+  const [resettingKeyhole, setResettingKeyhole] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [runtimeConfig, setRuntimeConfig] = useState<Record<string, unknown>>({});
   const [savingFlmBuild, setSavingFlmBuild] = useState(false);
@@ -836,6 +843,7 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
   const terminalBackendRefreshRef = useRef<Set<string>>(new Set());
   const systemInfoRequestRef = useRef(0);
   const runtimeConfigRequestRef = useRef(0);
+  const keyholeTuningRequestRef = useRef(0);
   const pendingBackendActionsRef = useRef<Map<string, PendingBackendAction>>(new Map());
   const backendSyncPromisesRef = useRef<Map<string, Promise<BackendSyncResult>>>(new Map());
   const toastTimerRef = useRef<number | null>(null);
@@ -874,12 +882,30 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
       if (showSpinner) setLoading(true);
       setError(null);
       if (!api.healthData) await api.health().catch(() => null);
-      const [, config] = await Promise.all([
+      const [info, config] = await Promise.all([
         loadSystemInfo(),
         api.getRuntimeConfig(),
       ]);
-      if (configRequestId === runtimeConfigRequestRef.current) {
-        setRuntimeConfig(config);
+      if (configRequestId !== runtimeConfigRequestRef.current) return;
+      setRuntimeConfig(config);
+      const tuningRequestId = ++keyholeTuningRequestRef.current;
+      const keyhole = info.recipes?.keyhole?.backends?.vulkan;
+      if (keyhole && hasBackendFiles(keyhole)) {
+        try {
+          const status = await api.keyholeTuningStatus();
+          if (tuningRequestId === keyholeTuningRequestRef.current) {
+            setKeyholeTuning(status.has_tuning);
+            setKeyholeTuningError(null);
+          }
+        } catch (err) {
+          if (tuningRequestId === keyholeTuningRequestRef.current) {
+            setKeyholeTuning(null);
+            setKeyholeTuningError(friendlyErrorMessage(err));
+          }
+        }
+      } else if (tuningRequestId === keyholeTuningRequestRef.current) {
+        setKeyholeTuning(null);
+        setKeyholeTuningError(null);
       }
     } catch (err) {
       setError(friendlyErrorMessage(err));
@@ -1098,6 +1124,26 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
     }
   }, [fetchInfo, toast]);
 
+  const handleKeyholeRetune = useCallback(async () => {
+    if (!window.confirm(t('Retune will unload Keyhole models and delete all saved Keyhole tunes, including those shared with standalone Keyhole. Continue?'))) return;
+    keyholeTuningRequestRef.current += 1;
+    setResettingKeyhole(true);
+    try {
+      const status = await api.resetKeyholeTuning();
+      keyholeTuningRequestRef.current += 1;
+      setKeyholeTuning(status.has_tuning);
+      setKeyholeTuningError(null);
+      toast(status.has_tuning
+        ? t('Keyhole tuning changed during reset. Please try again.')
+        : t('Keyhole tuning reset. Models will retune when next loaded.'));
+    } catch (err) {
+      toast(t('Keyhole tuning reset failed: {error}', { error: friendlyErrorMessage(err) }));
+      void fetchInfo(false);
+    } finally {
+      setResettingKeyhole(false);
+    }
+  }, [fetchInfo, t, toast]);
+
   const handleUpdateAll = useCallback(async () => {
     if (!sysInfo?.recipes) return;
     const updates: { recipe: string; backend: string }[] = [];
@@ -1256,7 +1302,8 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
             const badge = stateBadge(info.state);
             const cellKey = backendKey(recipe, backend);
             const canEditArgs = backendArgsTarget(runtimeConfig, cellKey) !== null;
-            const runtimeBusy = recipe === 'flm' && savingFlmBuild;
+            const runtimeBusy = (recipe === 'flm' && savingFlmBuild)
+              || (recipe === 'keyhole' && resettingKeyhole);
             const backendDownload = downloadItems.find(download => backendDownloadMatches(download, recipe, backend));
             const showBackendProgress = Boolean(backendDownload && (isDownloadActive(backendDownload) || backendDownload.status === 'paused'));
             const isInstalling = installing === cellKey || runtimeBusy;
@@ -1384,6 +1431,19 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
 
                 <div className="backend-card__footer">
                   <div className="backend-card__actions">
+                    {recipe === 'keyhole' && backend === 'vulkan' && hasBackendFiles(info) && (
+                      <WorkspaceActionButton
+                        size="small"
+                        appearance="secondary"
+                        icon="rotate-ccw"
+                        className="cell__swap"
+                        disabled={isInstalling || showBackendProgress || keyholeTuning !== true}
+                        onClick={() => void handleKeyholeRetune()}
+                        title={keyholeTuningError || t('Reset saved tunes and retry tuning when models are next loaded')}
+                      >
+                        {resettingKeyhole ? t('Resetting…') : t('Retune')}
+                      </WorkspaceActionButton>
+                    )}
                     {info.state === 'installable' && (
                       <WorkspaceActionButton
                         size="small"
@@ -1455,6 +1515,11 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
                   </div>
                 </div>
 
+                {recipe === 'keyhole' && backend === 'vulkan' && keyholeTuningError && (
+                  <p className="backend-card__note backend-card__note--error">
+                    {t('Unable to read Keyhole tuning status: {error}', { error: keyholeTuningError })}
+                  </p>
+                )}
                 {showBackendProgress && backendDownload && (
                   <div className="cell__download-progress" aria-label={`${backendProgressPercent(backendDownload).toFixed(0)}%`}>
                     <div className="cell__download-progress-track">
@@ -1481,6 +1546,7 @@ const BackendManager: React.FC<BackendManagerProps> = ({ isActive = true }) => {
       </article>
     );
   }, [
+    handleKeyholeRetune, keyholeTuning, keyholeTuningError, resettingKeyhole, t,
     backendTunings, downloadItems, handleAction,
     handleFlmBuildChange,
     handleInstall, handleUninstall, installing,

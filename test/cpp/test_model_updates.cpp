@@ -388,6 +388,8 @@ std::shared_ptr<StoreSnapshot> make_store(const std::string& public_name) {
 
     snapshot->models["eligible"] = registry_model("eligible", "llamacpp");
     snapshot->models["flm"] = registry_model("flm", "flm");
+    snapshot->models["keyhole"] = registry_model("keyhole", "keyhole");
+    snapshot->models["keyhole"].checkpoints["main"] = "Qwen4-35B-A3B-UD-IQ4_XS";
     snapshot->models["cloud"] = registry_model("cloud", "cloud");
 
     ModelInfo imported = registry_model("imported", "llamacpp");
@@ -553,9 +555,9 @@ int run() {
         probe.snapshot = make_store("eligible");
         Cache cache(base);
         UpdateScanDeps deps = make_deps(probe, cache);
-        const UpdateScanResult result = lemon::models::run_update_scan(deps, {"flm"});
+        const UpdateScanResult result = lemon::models::run_update_scan(deps, {"flm", "keyhole"});
 
-        check("a target outside the eligible set examines nothing",
+        check("self-managed targets examine no registry",
               probe.settled.examined.empty() && result.failed_models.empty());
     }
 

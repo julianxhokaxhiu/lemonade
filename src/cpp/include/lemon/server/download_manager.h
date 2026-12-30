@@ -74,6 +74,7 @@ private:
         nlohmann::json progress;
         uint64_t completed_files_bytes = 0;
         uint64_t current_file_bytes_total = 0;
+        bool has_backend_overall = false;
         int current_file_index = -1;
         bool cancel_requested = false;
         // The worker hands this flag to the transfer as a CancelToken, so a cancel

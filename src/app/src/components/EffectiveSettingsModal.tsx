@@ -28,6 +28,7 @@ const RECIPE_OPTION_LABELS: Partial<Record<keyof RecipeOptions, string>> = {
   vllm_backend: 'Backend',
   vllm_args: 'Backend args',
   flm_args: 'Backend args',
+  keyhole_args: 'Backend args',
   whispercpp_backend: 'Backend',
   whispercpp_args: 'Backend args',
   moonshine_backend: 'Backend',

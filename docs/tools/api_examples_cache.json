@@ -529,6 +529,44 @@
       }
     }
   },
+  "a2590f913b526690b5d247bd46dfc7c56b67251d146dc3a12f1b02496dae0c65": {
+    "route": "internal.keyhole_tuning",
+    "format": "Json",
+    "request": {
+      "method": "GET",
+      "path": "/internal/keyhole/tuning",
+      "query": {},
+      "json": null,
+      "form": {},
+      "files": {}
+    },
+    "response": {
+      "status": 200,
+      "content_type": "application/json",
+      "body": {
+        "has_tuning": false
+      }
+    }
+  },
+  "ba70535645f54bddba423cf5ff59d8f27aec50854e1dbe0f3acd5d8ff3767471": {
+    "route": "internal.keyhole_tuning_reset",
+    "format": "Json",
+    "request": {
+      "method": "POST",
+      "path": "/internal/keyhole/tuning/reset",
+      "query": {},
+      "json": null,
+      "form": {},
+      "files": {}
+    },
+    "response": {
+      "status": 200,
+      "content_type": "application/json",
+      "body": {
+        "has_tuning": false
+      }
+    }
+  },
   "e32e1891ee2e06dea0fe879097d1a05f2535a4cb7946a4cb03f08919d7457472": {
     "route": "internal.model_sources",
     "format": "Json",

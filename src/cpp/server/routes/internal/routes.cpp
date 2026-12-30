@@ -17,6 +17,7 @@ std::unique_ptr<ApiRoute> make_aliases_create_route(ServerContext& ctx);
 std::unique_ptr<ApiRoute> make_aliases_delete_route(ServerContext& ctx);
 std::unique_ptr<ApiRoute> make_route_list_route(ServerContext& ctx);
 std::unique_ptr<ApiRoute> make_model_sources_route(ServerContext& ctx);
+std::unique_ptr<ApiRoute> make_keyhole_tuning_route(ServerContext& ctx, bool reset);
 
 void register_internal_routes(RouteRegistry& registry, ServerContext& ctx) {
     registry.add(make_shutdown_route(ctx));
@@ -34,6 +35,8 @@ void register_internal_routes(RouteRegistry& registry, ServerContext& ctx) {
     registry.add(make_aliases_delete_route(ctx));
     registry.add(make_route_list_route(ctx));
     registry.add(make_model_sources_route(ctx));
+    registry.add(make_keyhole_tuning_route(ctx, false));
+    registry.add(make_keyhole_tuning_route(ctx, true));
 }
 
 } // namespace lemon

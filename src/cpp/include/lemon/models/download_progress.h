@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace lemon {
@@ -13,6 +14,7 @@ struct DownloadProgress {
     size_t bytes_downloaded = 0; // Bytes downloaded for current file
     size_t bytes_total = 0;     // Total bytes for current file
     size_t total_download_size = 0; // Total bytes across ALL files in this download
+    std::optional<size_t> overall_bytes_downloaded; // Bytes present across all files, when reported by the backend
     size_t bytes_previously_downloaded = 0; // Bytes already on disk (resume offset or skipped file)
     int percent = 0;            // Overall percentage (0-100)
     bool complete = false;      // True when all downloads finished

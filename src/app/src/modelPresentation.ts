@@ -1,5 +1,6 @@
 const BACKEND_PRESENTATION: Record<string, { compact: string; label: string; color: string }> = {
   llamacpp: { compact: 'llama.cpp', label: 'llama.cpp', color: 'var(--backend-llamacpp)' },
+  keyhole: { compact: 'Keyhole', label: 'Keyhole', color: 'var(--backend-other)' },
   strata: { compact: 'Strata', label: 'Strata', color: 'var(--backend-strata)' },
   vllm: { compact: 'vLLM', label: 'vLLM', color: 'var(--backend-vllm)' },
   sglang: { compact: 'SGLang', label: 'SGLang', color: 'var(--backend-other)' },

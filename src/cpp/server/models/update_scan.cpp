@@ -93,8 +93,8 @@ UpdateScanResult run_update_scan(const UpdateScanDeps& deps,
                 continue;
             }
 
-            // FLM and cloud models are managed by their own backends.
-            if (info.recipe == "flm" || info.recipe == "cloud") {
+            // These backends do not use registry checkpoints for update checks.
+            if (info.recipe == "flm" || info.recipe == "keyhole" || info.recipe == "cloud") {
                 continue;
             }
 

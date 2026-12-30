@@ -244,6 +244,12 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>Linux</td>
     </tr>
     <tr>
+      <td rowspan="1"><code>keyhole</code></td>
+      <td><code>vulkan</code>†</td>
+      <td>Vulkan-capable AMD GPUs (x86-64)</td>
+      <td>Windows, Linux</td>
+    </tr>
+    <tr>
       <td rowspan="1"><code>ryzenai-llm</code></td>
       <td><code>npu</code></td>
       <td>XDNA2 NPU</td>
