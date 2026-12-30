@@ -190,6 +190,42 @@ async function waitFor(predicate, timeoutMs = 1500) {
       'callback data must not override the authoritative /downloads snapshot',
     );
 
+    serverDownloads = [{
+      id: 'model:hipfire-model',
+      type: 'model',
+      model_name: 'hipfire-model',
+      status: 'downloading',
+      running: true,
+      file: 'hipfire-model',
+      file_index: 1,
+      total_files: 0,
+      bytes_downloaded: 230000000,
+      bytes_total: 550000000,
+      percent: 42,
+    }];
+    await downloadStore.refresh();
+    let hipfire = downloadStore.snapshot().find(item => item.id === 'model:hipfire-model');
+    assert.equal(hipfire.totalFiles, 0);
+    assert.equal(hipfire.percent, 42);
+    assert.equal(hipfire.bytesTotalIsLowerBound, true);
+
+    serverDownloads[0] = {
+      ...serverDownloads[0],
+      file: 'model.ple-q4',
+      file_index: 2,
+      bytes_downloaded: 0,
+      bytes_total: 0,
+      completed_files_bytes: 550000000,
+      cumulative_bytes_downloaded: 550000000,
+      percent: 0,
+    };
+    await downloadStore.refresh();
+    hipfire = downloadStore.snapshot().find(item => item.id === 'model:hipfire-model');
+    assert.equal(hipfire.totalFiles, 0);
+    assert.equal(hipfire.percent, 0);
+    assert.equal(hipfire.bytesTotalIsLowerBound, true);
+    assert.equal(hipfire.status, 'downloading');
+
     serverDownloads = [];
     const requestsBeforeEmptySnapshot = downloadRequests;
     await downloadStore.refresh();

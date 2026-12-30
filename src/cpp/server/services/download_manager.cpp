@@ -460,7 +460,7 @@ nlohmann::ordered_json DownloadManager::job_schema() {
             "running": {"type": "boolean", "description": "Whether the download worker is still active. A terminal-looking status may still have `running=true` while the worker is releasing resources."},
             "file": {"type": "string", "description": "The file downloading now."},
             "file_index": {"type": "integer", "description": "Its position among the download's files, from `1`."},
-            "total_files": {"type": "integer", "description": "How many files the download has."},
+            "total_files": {"type": "integer", "description": "How many files the download has, or `0` when unknown."},
             "bytes_downloaded": {"type": "integer", "description": "Bytes of the current file downloaded so far."},
             "bytes_total": {"type": "integer", "description": "Size of the current file in bytes."},
             "percent": {"type": "number", "description": "Share of the current file downloaded, from `0` to `100`."},
@@ -483,13 +483,13 @@ nlohmann::ordered_json DownloadManager::event_schema() {
         "properties": {
             "file": {"type": "string", "description": "The file downloading now."},
             "file_index": {"type": "integer", "description": "Its position among the download's files, from `1`."},
-            "total_files": {"type": "integer", "description": "How many files the download has."},
+            "total_files": {"type": "integer", "description": "How many files the download has, or `0` when unknown."},
             "bytes_downloaded": {"type": "integer", "description": "Bytes of the current file downloaded so far."},
             "bytes_total": {"type": "integer", "description": "Size of the current file in bytes."},
             "total_download_size": {"type": "integer", "description": "Total expected bytes across all files, or `0` when unknown."},
             "bytes_previously_downloaded": {"type": "integer", "description": "Bytes of the current file already on disk before this download, when resuming or skipping existing data."},
             "percent": {"type": "number", "description": "Share of the current file downloaded, from `0` to `100`."},
-            "status": {"const": "ok", "description": "Only on a complete event for an operation that had nothing to download."},
+            "status": {"const": "ok", "description": "On a complete event when the operation did not report a detailed completion."},
             "error": {"type": "string", "description": "Only on an error event."},
             "code": {"type": "string", "description": "`unknown_model` when the model is not in the registry."}
         }

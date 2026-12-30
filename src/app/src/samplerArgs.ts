@@ -28,6 +28,7 @@ export interface ArgFieldAxis {
 
 export interface ArgFieldSpec {
   flag: string;
+  aliases?: string[];
   /** The flag without its dashes, for element ids. */
   id: string;
   label: string;
@@ -85,6 +86,13 @@ const SAMPLER_FIELDS_BY_RECIPE: Record<string, ArgFieldSpec[]> = {
     { flag: '--no-graph', id: 'no-graph', label: 'Disable GPU graphs', kind: 'boolean' },
     { flag: '--no-warmup', id: 'no-warmup', label: 'Disable warmup', kind: 'boolean' },
     { flag: '--batch-mtp', id: 'batch-mtp', label: 'Batched MTP', kind: 'boolean' },
+  ],
+  hipfire: [
+    { flag: '--kv-mode', id: 'kv-mode', label: 'KV cache mode (auto/q8/fp8/bf16/fwht2/fwht3/fwht4)', kind: 'text' },
+    { flag: '--kv-backend', id: 'kv-backend', label: 'KV backend (legacy/vmm)', kind: 'text' },
+    { flag: '--spec', aliases: ['--speculation'], id: 'spec', label: 'Speculation mode (auto/off/ngram/dflash/mtp/dspark)', kind: 'text' },
+    { flag: '--tp', id: 'tp', label: 'Tensor parallel degree', kind: 'number', min: 1, max: 64, step: 1 },
+    { flag: '--continuous-batch-size', id: 'continuous-batch-size', label: 'Continuous batch size', kind: 'number', min: 1, max: 256, step: 1 },
   ],
 };
 
@@ -206,8 +214,17 @@ export function splitSamplerArgs(specs: ArgFieldSpec[], args: string): SplitArgs
   const claimedByRest = new Set<string>();
   const extracted = new Set<string>();
 
+  for (const spec of specs) {
+    if (tokens.some(token => {
+      const equals = token.indexOf('=');
+      const flag = equals < 0 ? token : token.slice(0, equals);
+      return (equals >= 0 && flag === spec.flag) || spec.aliases?.includes(flag);
+    })) claimedByRest.add(spec.flag);
+  }
+
   for (const [flag, occurrences] of buildArgsMap(tokens)) {
     if (!samplerFlags.has(flag)) continue;
+    if (claimedByRest.has(flag)) continue;
     if (specs.find(spec => spec.flag === flag)?.kind === 'boolean' &&
         occurrences.length === 1 && occurrences[0].length === 0) {
       fields[flag] = 'true';

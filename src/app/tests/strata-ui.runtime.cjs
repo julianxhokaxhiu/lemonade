@@ -32,6 +32,10 @@ const options = { ctx_size: 8192, strata_backend: 'rocm', strata_parallel: 4, st
 const model = { name: 'Qwen3.6', recipe: 'strata', labels: ['chat'], recipe_options: options };
 assert.deepEqual(configuration.modelDefaultRecipeOptions(model), options);
 assert.deepEqual(configuration.recipeOptionsForCapability(options, 'chat'), options);
+const hipfireOptions = { ctx_size: 8192, hipfire_args: '--kv-mode q8 --spec off' };
+const hipfireModel = { name: 'Qwen-Hipfire', recipe: 'hipfire', labels: ['chat'], recipe_options: hipfireOptions };
+assert.deepEqual(configuration.modelDefaultRecipeOptions(hipfireModel), hipfireOptions);
+assert.deepEqual(configuration.recipeOptionsForCapability(hipfireOptions, 'chat'), hipfireOptions);
 
 const specs = sampler.samplerFieldsForRecipe('strata');
 assert.equal(specs.find(spec => spec.flag === '--mtp').backendDefault, '2');

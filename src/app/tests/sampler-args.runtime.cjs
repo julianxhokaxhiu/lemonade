@@ -72,6 +72,21 @@ assert.deepEqual(unspecced.fields, {});
 assert.equal(unspecced.rest, '--temp 0.6 --no-mmap');
 assert.equal(composeWithSpecs([], {}, unspecced.rest), '--temp 0.6 --no-mmap');
 
+const hipfireSpecs = samplerFieldsForRecipe('hipfire');
+const hipfireArgs = '--kv-mode q8 --spec off --tp 2 --continuous-batch-size 4 --swap-dir /tmp/swap';
+const hipfireSplit = splitWithSpecs(hipfireSpecs, hipfireArgs);
+assert.equal(hipfireSplit.fields['--kv-mode'], 'q8');
+assert.equal(hipfireSplit.fields['--spec'], 'off');
+assert.equal(hipfireSplit.fields['--tp'], '2');
+assert.equal(hipfireSplit.fields['--continuous-batch-size'], '4');
+assert.equal(canonical(composeWithSpecs(hipfireSpecs, hipfireSplit.fields, hipfireSplit.rest)), canonical(hipfireArgs));
+for (const args of ['--speculation off', '--spec=off', '--spec auto --speculation off']) {
+  const split = splitWithSpecs(hipfireSpecs, args);
+  assert.ok(split.claimedByRest.has('--spec'));
+  assert.equal(split.fields['--spec'], undefined);
+  assert.equal(split.rest, args);
+}
+
 // ── The tokeniser must agree with the C++ one ────────────────────────────────
 
 // keep_quotes wraps the whole accumulated token, so a value quoted from its

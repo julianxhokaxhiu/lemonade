@@ -147,7 +147,7 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
   </thead>
   <tbody>
     <tr>
-      <td rowspan="24"><strong>Text generation</strong></td>
+      <td rowspan="0"><strong>Text generation</strong></td>
       <td rowspan="8"><code>llamacpp</code></td>
       <td><code>system</code></td>
       <td><code>x86_64</code>/ARM64 CPU, GPU</td>
@@ -238,6 +238,12 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>Windows, Linux</td>
     </tr>
     <tr>
+      <td rowspan="1"><code>hipfire</code></td>
+      <td><code>rocm</code>†</td>
+      <td>AMD GPUs supported by Hipfire (Linux x86-64)</td>
+      <td>Linux</td>
+    </tr>
+    <tr>
       <td rowspan="1"><code>ryzenai-llm</code></td>
       <td><code>npu</code></td>
       <td>XDNA2 NPU</td>
@@ -279,8 +285,10 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>AMD Strix Halo iGPU (gfx1151)</td>
       <td>Linux</td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
-      <td rowspan="6"><strong>Speech-to-text</strong></td>
+      <td rowspan="0"><strong>Speech-to-text</strong></td>
       <td rowspan="5"><code>whispercpp</code></td>
       <td><code>npu</code></td>
       <td>XDNA2 NPU</td>
@@ -312,8 +320,10 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td><code>x86_64</code>/<code>arm64</code> CPU</td>
       <td>Windows, Linux, macOS</td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
-      <td rowspan="4"><strong>Text-to-speech</strong></td>
+      <td rowspan="0"><strong>Text-to-speech</strong></td>
       <td rowspan="2"><code>kokoro</code></td>
       <td><code>metal</code></td>
       <td>Apple Silicon GPU</td>
@@ -335,8 +345,10 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>Vulkan-capable GPUs</td>
       <td>Windows, Linux</td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
-      <td rowspan="6"><strong>Audio generation</strong></td>
+      <td rowspan="0"><strong>Audio generation</strong></td>
       <td rowspan="3"><code>thinksound</code></td>
       <td><code>cuda</code>†</td>
       <td>NVIDIA GPUs</td>
@@ -368,8 +380,10 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>Supported AMD ROCm iGPU/dGPU families (ROCm via TheRock)</td>
       <td>Windows, Linux</td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
-      <td rowspan="7"><strong>Image generation</strong></td>
+      <td rowspan="0"><strong>Image generation</strong></td>
       <td rowspan="5"><code>sd-cpp</code></td>
       <td><code>metal</code></td>
       <td>Apple Silicon GPU</td>
@@ -406,8 +420,10 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>NVIDIA GPUs</td>
       <td>Windows, Linux</td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
-      <td rowspan="4"><strong>3D generation</strong></td>
+      <td rowspan="0"><strong>3D generation</strong></td>
       <td rowspan="4"><code>trellis</code></td>
       <td><code>cuda12</code>†</td>
       <td>NVIDIA Pascal/Volta GPUs (CUDA 12)</td>
@@ -428,8 +444,10 @@ Lemonade supports multiple inference engines for LLM, speech, TTS, and image gen
       <td>Supported AMD ROCm iGPU/dGPU families (ROCm via TheRock)</td>
       <td>Windows, Linux</td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
-      <td rowspan="3"><strong>Text classification</strong></td>
+      <td rowspan="0"><strong>Text classification</strong></td>
       <td rowspan="3"><code>onnxruntime</code></td>
       <td><code>cpu</code>†</td>
       <td><code>x86_64</code> CPU</td>
