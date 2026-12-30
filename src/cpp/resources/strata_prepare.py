@@ -2,11 +2,28 @@
 
 import argparse
 import importlib.util
+import inspect
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+
+QWEN4_EXTRA_GGUF_BACKENDS = {
+    "UD-IQ2_M": ("cuda", "rocm"),
+    "UD-IQ2_S": ("cuda", "rocm"),
+    "UD-IQ3_S": ("cuda", "rocm"),
+    "UD-IQ4_NL": ("cuda", "rocm", "sycl"),
+    "UD-Q2_K_XL": ("cuda", "rocm"),
+    "UD-Q3_K_XL": ("cuda", "rocm", "sycl"),
+    "UD-Q4_K_M": ("cuda", "rocm", "sycl"),
+    "UD-Q4_K_S": ("cuda", "rocm", "sycl"),
+    "UD-Q5_K_M": ("cuda", "rocm", "sycl"),
+    "UD-Q5_K_S": ("cuda", "rocm", "sycl"),
+    "UD-Q6_K": ("cuda", "rocm", "sycl"),
+    "Q8_0": ("cuda", "rocm", "sycl"),
+}
 
 
 def load_setup(control):
@@ -28,6 +45,14 @@ def run_tool(control, name, *args):
     )
 
 
+def accepts_keyword(function, name):
+    parameters = inspect.signature(function).parameters
+    return name in parameters or any(
+        parameter.kind == inspect.Parameter.VAR_KEYWORD
+        for parameter in parameters.values()
+    )
+
+
 def ple_shard(control, files):
     sys.path.insert(0, str(control / "tools"))
     from gguf_reader import GGUFFile
@@ -41,13 +66,22 @@ def ple_shard(control, files):
     raise ValueError(f"No per_layer_token_embd.weight tensor in {files[0]}'s shards")
 
 
-def prepare_mtp(setup, control, cache, offline=False):
+def prepare_mtp(setup, control, cache, offline=False, metal=False):
     runtime = cache / "rt"
     marker = cache / ".lemonade-ready"
-    files = ("dense.bin", "dense.txt", "experts.bin", "draft_vocab.bin")
-    if not marker.is_file() or not all(
-        (runtime / name).is_file() and (runtime / name).stat().st_size > 0
-        for name in files
+    gguf = cache / "mtp-q2_0.gguf"
+    files = (
+        ("draft_vocab.bin",)
+        if metal
+        else ("dense.bin", "dense.txt", "experts.bin", "draft_vocab.bin")
+    )
+    if (
+        not marker.is_file()
+        or (metal and (not gguf.is_file() or gguf.stat().st_size == 0))
+        or not all(
+            (runtime / name).is_file() and (runtime / name).stat().st_size > 0
+            for name in files
+        )
     ):
         if offline:
             raise RuntimeError(
@@ -58,20 +92,25 @@ def prepare_mtp(setup, control, cache, offline=False):
             "Preparing the shared Strata MTP draft layer (about 5.2 GB to download).",
             flush=True,
         )
-        setup.fetch_mtp(cache, os.environ.copy())
-        os.environ["STRATA_GGUF_PY"] = str(setup.get_llama_cpp() / "gguf-py")
-        gguf = cache / "mtp-q2_0.gguf"
-        run_tool(
-            control,
-            "tools/mtp_pack.py",
-            "--src",
-            cache,
-            "--experts",
-            "q2_0",
-            "--out",
-            gguf,
-        )
-        run_tool(control, "tools/mtp_rt.py", "--gguf", gguf, "--out", runtime)
+        if not gguf.is_file() or gguf.stat().st_size == 0:
+            if setup.fetch_mtp(cache, os.environ.copy()) is False:
+                raise RuntimeError("Strata MTP draft layer could not be downloaded")
+            run_tool(
+                control,
+                "tools/mtp_pack.py",
+                "--src",
+                cache,
+                "--experts",
+                "q2_0",
+                "--out",
+                gguf,
+            )
+        if not gguf.is_file() or gguf.stat().st_size == 0:
+            raise RuntimeError("Strata MTP preparation did not produce its GGUF layer")
+        if metal:
+            runtime.mkdir(parents=True, exist_ok=True)
+        else:
+            run_tool(control, "tools/mtp_rt.py", "--gguf", gguf, "--out", runtime)
         setup.refresh_draft_vocab(runtime)
         if not all(
             (runtime / name).is_file() and (runtime / name).stat().st_size > 0
@@ -84,11 +123,200 @@ def prepare_mtp(setup, control, cache, offline=False):
     return runtime
 
 
+def prepare_drafting(setup, control, request, cfg, args, extra, family):
+    from strata_control import drafting, drafting_fetch
+
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--mtp", default="auto")
+    parser.add_argument("--spec", type=int, default=4)
+    options, remaining = parser.parse_known_args(extra)
+    mode = request.get("drafting", "auto")
+    if options.mtp == "off" or options.spec <= 0:
+        mode = "off"
+    elif options.mtp != "auto":
+        args += ["--mtp", options.mtp]
+        cfg["drafting"] = "mtp"
+        return remaining + (["--spec", str(options.spec)] if "--spec" in extra else [])
+    backend, archs = drafting.hardware_for(cfg["backend"])
+    name = cfg["model_name"]
+    wanted = drafting.choice_of(
+        mode,
+        model_name=name,
+        family=family,
+        backend=backend,
+        archs=archs,
+        args=args,
+        engine=cfg["exe"],
+    )
+    blocked = drafting.blocked_by(
+        extra, slots=request["parallel"], named=mode == "dflash2", backend=backend
+    )
+    if mode == "dflash2" and (wanted != "dflash2" or blocked):
+        raise ValueError("DFlash2 is not supported for this model/backend/parallelism")
+    cfg["drafting"] = mode
+    if wanted == "off":
+        return remaining + (["--spec", str(options.spec)] if "--spec" in extra else [])
+    if wanted == "dflash2" and not blocked:
+        data = drafting.data_dir_of(args)
+        if data is None:
+            raise RuntimeError("Cannot locate the Strata drafter cache")
+        if request["offline"] and not drafting.drafter_ready(data, name, backend):
+            raise RuntimeError(
+                "Strata DFlash2 is not prepared while offline; "
+                "prepare it online first or select off"
+            )
+        if not request["offline"]:
+            drafter = drafting_fetch.ensure_for(
+                data,
+                model_name=name,
+                backend=backend,
+                archs=archs,
+                args=args,
+                feed="https://github.com/Niko1221/Strata/releases/download/"
+                + request["version"]
+                + "/strata-feed.json",
+            )
+            if drafter is None:
+                raise RuntimeError("Strata DFlash2 drafter could not be downloaded")
+        if drafting.provide_vocab(data) is None:
+            raise RuntimeError("Strata DFlash2 draft vocabulary is missing")
+    else:
+        args += [
+            "--mtp",
+            str(
+                prepare_mtp(
+                    setup,
+                    control,
+                    Path(request["mtp_cache"]),
+                    offline=request["offline"],
+                    metal=backend == "metal",
+                )
+            ),
+        ]
+    return remaining + (["--spec", str(options.spec)] if "--spec" in extra else [])
+
+
+def prepare_inkling_drafting(cfg, cache, offline):
+    from serve import inkling_kind
+    from serve.server import child_env
+    from strata_control import atomic, inkling_probe
+
+    record = cache / "drafting.json"
+    if record.is_file():
+        cfg["drafting_probe"] = json.loads(record.read_text(encoding="utf-8"))
+    if inkling_kind.needs_drafting_probe(cfg):
+        print(
+            "Measuring Inkling drafting speed for this setup (two short runs).",
+            flush=True,
+        )
+        inkling_probe.probe_run_config(
+            cfg,
+            cfg["exe"],
+            inkling_kind.engine_args(cfg, cfg["exe"], announce=False),
+            env=child_env(cfg, offline=offline),
+            cwd=cfg["cwd"],
+        )
+        atomic.write_text(record, json.dumps(cfg["drafting_probe"]) + "\n")
+    print(inkling_probe.note(cfg), flush=True)
+
+
+def prepare_qwen4_gguf_mtp(setup, qwen4_family, folder, build=None, source=None):
+    if build is not None and hasattr(qwen4_family, "gguf_mtp_in_file"):
+        if qwen4_family.gguf_mtp_in_file(build) and hasattr(
+            setup, "qwen4_gguf_file_mtp_rt"
+        ):
+            runtime = setup.qwen4_gguf_file_mtp_rt(
+                folder, build, Path(source) if source is not None else folder
+            )
+            if runtime is not None and (runtime / "dense.bin").is_file():
+                return runtime
+            return None
+    runtime = folder / qwen4_family.GGUF_MTP_RT
+    if (runtime / "dense.bin").is_file():
+        return runtime
+
+    tools = [Path(setup.ROOT) / name for name in qwen4_family.GGUF_MTP_CHAIN]
+    missing = next((tool for tool in tools if not tool.is_file()), None)
+    if missing is not None:
+        print(
+            f"Qwen4 GGUF MTP is unavailable; missing preparation tool: {missing.name}.",
+            flush=True,
+        )
+        return None
+
+    work = folder / qwen4_family.GGUF_MTP_WORKDIR
+    packed = work / qwen4_family.GGUF_MTP_PACKED
+    repo = (
+        f"https://huggingface.co/{qwen4_family.MTP_REPO}/resolve/"
+        f"{qwen4_family.HF_REVISION}/"
+    )
+    commands = (
+        [
+            sys.executable,
+            str(tools[0]),
+            "fetch",
+            "--out",
+            str(work),
+            "--repo",
+            repo,
+        ],
+        [
+            sys.executable,
+            str(tools[1]),
+            "--src",
+            str(work),
+            "--experts",
+            "q8_0",
+            "--out",
+            str(packed),
+        ],
+        [
+            sys.executable,
+            str(tools[2]),
+            "--gguf",
+            str(packed),
+            "--out",
+            str(runtime),
+        ],
+    )
+    try:
+        work.mkdir(parents=True, exist_ok=True)
+        for description, command in zip(
+            (
+                "fetching the Qwen4 GGUF draft-layer tensors",
+                "packing the Qwen4 GGUF draft layer",
+                "building the Qwen4 GGUF draft runtime",
+            ),
+            commands,
+        ):
+            print(f"  {description} ...", flush=True)
+            setup.run(command)
+    except (
+        setup.acquisition.AcquisitionRefused,
+        SystemExit,
+        subprocess.SubprocessError,
+        OSError,
+    ) as error:
+        print(f"Qwen4 GGUF MTP preparation failed: {error}", flush=True)
+        return None
+
+    if not (runtime / "dense.bin").is_file():
+        print("Qwen4 GGUF MTP preparation produced no runtime.", flush=True)
+        return None
+    shutil.rmtree(work, ignore_errors=True)
+    return runtime
+
+
 def prepare(setup, control, request):
     selection = request["selection"]
     family, model = selection["family"], selection["model"]
     backend, context = request["backend"], request["context"]
-    if family not in setup.FAMILIES and family not in setup.OWN_PATH_FAMILIES:
+    if (
+        family not in setup.FAMILIES
+        and family not in setup.OWN_PATH_FAMILIES
+        and family
+        not in ("hy4", "inkling", "ling32", "qwen4", "glimmer", "nemochonk", "dsv41")
+    ):
         raise ValueError(f"Unsupported Qwen engine family: {family}")
     if backend not in selection["backends"]:
         raise ValueError(f"{family}/{model} does not support {backend}")
@@ -106,7 +334,7 @@ def prepare(setup, control, request):
     asked = vision.vision.lower()
     if asked not in ("yes", "on", "gpu", "cpu", "no", "none", "off"):
         raise ValueError(f"Unsupported --vision value: {vision.vision}")
-    if "vision" in paths:
+    if "vision" in paths and family not in ("glimmer", "nemochonk", "dsv41"):
         from strata_control import vision_reader
 
         mode = vision_reader.wanted(
@@ -154,10 +382,367 @@ def prepare(setup, control, request):
         ],
         "backend": {"rocm": "hip"}.get(backend, backend),
         "parallel": request["parallel"],
+        "drafting": request.get("drafting", "auto"),
     }
+    amd_gpus = request.get("amd_gpu", [])
+    if isinstance(amd_gpus, dict):
+        amd_gpus = [amd_gpus]
+    unified = backend == "metal" or (
+        backend == "rocm"
+        and bool(amd_gpus)
+        and all(gpu.get("integrated", False) for gpu in amd_gpus)
+    )
     if vision_cfg is not None:
         cfg["vision"] = vision_cfg
-    if family in setup.OWN_PATH_FAMILIES:
+    if family == "inkling" and "dflash2" in paths:
+        cfg["env"] = {"STRATA_INK_DFLASH2": str(paths["dflash2"])}
+    if family == "qwen4":
+        from strata_control import qwen4_family
+
+        model_format = selection.get("format", "ready")
+        if model_format == "gguf":
+            build = selection["model"]
+            if build not in qwen4_family.GGUF_BUILDS:
+                if backend not in QWEN4_EXTRA_GGUF_BACKENDS.get(build, ()):
+                    raise ValueError(
+                        f"Unsupported Strata Qwen4 GGUF build for {backend}: {build}"
+                    )
+                print(f"Using experimental Qwen4 GGUF build: {build}", flush=True)
+                # Control uses this name to select the GGUF engine and MTP flags.
+                build = "UD-Q4_K_XL"
+        elif model_format == "ready":
+            build = qwen4_family.build_of_file(source)
+            if build is None:
+                raise ValueError(f"Unsupported Strata Qwen4 model: {source.name}")
+        else:
+            raise ValueError(f"Unsupported Strata Qwen4 format: {model_format}")
+        tokenizer_raw = pack / (qwen4_family.TOKENIZER_DIR + "-hf")
+        tokenizer_raw.mkdir(parents=True, exist_ok=True)
+        tokenizer_roles = {
+            "tokenizer_json": qwen4_family.TOKENIZER_FILE,
+            "tokenizer_config": "tokenizer_config.json",
+            "chat_template": qwen4_family.CHAT_TEMPLATE_FILE,
+            "generation_config": "generation_config.json",
+        }
+        tokenizer = pack / "tokenizer"
+        if model_format == "ready":
+            for role in tokenizer_roles:
+                if role not in paths:
+                    raise ValueError(
+                        f"Strata Qwen4 model is missing the {role} checkpoint"
+                    )
+        if model_format == "gguf":
+            if "shard_2" not in paths:
+                raise ValueError("Strata Qwen4 GGUF is missing its second model shard")
+            prepare_options = (
+                {"backend": cfg["backend"]}
+                if accepts_keyword(setup.qwen4_gguf_prepare, "backend")
+                else {}
+            )
+            trunk = setup.qwen4_gguf_prepare(
+                pack, source, pack, build, **prepare_options
+            )
+            if (
+                not (tokenizer / "vocab.json").is_file()
+                or not (tokenizer / qwen4_family.CHAT_TEMPLATE_FILE).is_file()
+            ):
+                for role, filename in tokenizer_roles.items():
+                    if role not in paths:
+                        raise ValueError(
+                            f"Strata Qwen4 model is missing the {role} checkpoint"
+                        )
+                    shutil.copyfile(paths[role], tokenizer_raw / filename)
+                tokenizer = setup.qwen4_tokenizer_dir(
+                    trunk, tokenizer, Path(request["executable"]), data=pack
+                )
+                if tokenizer is None:
+                    raise RuntimeError("Strata Qwen4 tokenizer could not be prepared")
+            for role, filename in tokenizer_roles.items():
+                if role not in paths:
+                    raise ValueError(
+                        f"Strata Qwen4 model is missing the {role} checkpoint"
+                    )
+                shutil.copyfile(paths[role], tokenizer_raw / filename)
+            tokenizer = setup.qwen4_tokenizer_dir(
+                source, pack / "tokenizer", Path(request["executable"]), data=pack
+            )
+            if tokenizer is None:
+                raise RuntimeError("Strata Qwen4 tokenizer could not be prepared")
+        cfg.update(
+            arch=qwen4_family.ARCH,
+            tokenizer=str(tokenizer),
+            model_name=qwen4_family.model_key(build),
+            aliases=[request["name"]],
+            drafting="off",
+            qwen4_mtp_mode="off",
+        )
+        drafting = request.get("drafting", "auto")
+        if model_format == "gguf":
+            profile = pack / qwen4_family.GGUF_PROFILE_FILE
+            if not profile.is_file():
+                qwen4_family.write_uniform_profile(profile)
+            engine_options = (
+                {"parallel": request["parallel"]}
+                if accepts_keyword(qwen4_family.gguf_engine_args, "parallel")
+                else {}
+            )
+            args = qwen4_family.gguf_engine_args(
+                trunk,
+                paths["shard_2"],
+                pack=pack,
+                profile=profile,
+                ctx=context,
+                backend={"rocm": "hip"}.get(backend, backend),
+                **engine_options,
+            )
+            if drafting != "off":
+                mtp_name = (
+                    qwen4_family.gguf_mtp_rt_name(build)
+                    if hasattr(qwen4_family, "gguf_mtp_rt_name")
+                    else qwen4_family.GGUF_MTP_RT
+                )
+                mtp_runtime = pack / mtp_name
+                if request.get("offline") and not (mtp_runtime / "dense.bin").is_file():
+                    if drafting == "mtp":
+                        raise RuntimeError(
+                            "Strata Qwen4 GGUF MTP is not prepared while offline; "
+                            "prepare it online first or use --mtp off"
+                        )
+                    print(
+                        "Qwen4 GGUF MTP is not prepared while offline; starting without MTP.",
+                        flush=True,
+                    )
+                else:
+                    mtp_runtime = prepare_qwen4_gguf_mtp(
+                        setup, qwen4_family, pack, build, source
+                    )
+                    if mtp_runtime is None and drafting == "mtp":
+                        raise RuntimeError(
+                            "Strata Qwen4 GGUF MTP was requested but could not be prepared"
+                        )
+                    if mtp_runtime is not None:
+                        cfg[qwen4_family.MTP_CONFIG_KEY] = str(mtp_runtime)
+                        cfg[qwen4_family.MTP_MODE_KEY] = (
+                            "on" if drafting == "mtp" else "auto"
+                        )
+        elif not (backend == "rocm" and request["parallel"] > 1):
+            converted = qwen4_family.main_paths(
+                pack / "models" / qwen4_family.FAMILY, build
+            )
+            tok = {filename: paths[role] for role, filename in tokenizer_roles.items()}
+            mtp = paths.get("mtp") if drafting in ("auto", "mtp") else None
+            vision = paths.get("vision")
+            prepared = setup.qwen4_main_prepare(
+                converted, source, paths["ple"], tok, mtp, vision, build=build
+            )
+            if not prepared["ok"]:
+                raise RuntimeError(
+                    prepared.get("message") or "Strata Qwen4 preparation failed"
+                )
+            if mtp is not None and not prepared["mtp_ok"] and drafting == "mtp":
+                raise RuntimeError("Strata Qwen4 MTP preparation failed")
+            args = qwen4_family.main_engine_args(
+                converted,
+                paths["ple"],
+                ctx=context,
+                build=build,
+                backend=cfg["backend"],
+                vision=prepared["vision_ok"],
+            )
+            cfg["tokenizer"] = str(converted["pack"] / "tokenizer")
+            cfg["env"] = dict(qwen4_family.MAIN_ENV)
+            if prepared["mtp_ok"]:
+                cfg[qwen4_family.MTP_CONFIG_KEY] = str(converted["mtp_rt"])
+                cfg[qwen4_family.MTP_MODE_KEY] = "on" if drafting == "mtp" else "auto"
+                cfg[qwen4_family.MTP_SPEC_CONFIG_KEY] = 2
+            elif drafting == "mtp":
+                raise ValueError(
+                    "Strata Qwen4 MTP was requested but its checkpoint is missing"
+                )
+            if vision is not None and not prepared["vision_ok"]:
+                raise RuntimeError("Strata Qwen4 vision preparation failed")
+            if prepared["vision_ok"]:
+                reader = Path(request["executable"]).with_name(
+                    "strata-vision" + Path(request["executable"]).suffix
+                )
+                if not reader.is_file():
+                    raise RuntimeError("Strata Qwen4 vision reader is missing")
+                kind = qwen4_family.main_reader_kind(cfg["backend"])
+                cfg["vision"] = qwen4_family.main_vision_section(
+                    reader,
+                    converted,
+                    setup.qwen4_main_vision_tokens(None, None, kind),
+                    gpu=kind == "gpu",
+                )
+        if model_format == "ready" and backend == "rocm" and request["parallel"] > 1:
+            args = qwen4_family.engine_args(
+                source, ple=paths["ple"], ctx=context, backend=cfg["backend"]
+            )
+            if "vision" in paths:
+                args += ["--vision", str(paths["vision"])]
+            if "mtp" in paths and drafting != "off":
+                cfg[qwen4_family.MTP_CONFIG_KEY] = str(paths["mtp"])
+                cfg[qwen4_family.MTP_MODE_KEY] = "on" if drafting == "mtp" else "auto"
+            elif drafting == "mtp":
+                raise ValueError(
+                    "Strata Qwen4 MTP was requested but its checkpoint is missing"
+                )
+        if drafting == "dflash2":
+            cfg[qwen4_family.MTP_MODE_KEY] = "auto"
+            extra = prepare_drafting(
+                setup,
+                control,
+                request,
+                cfg,
+                args,
+                extra,
+                family,
+            )
+    elif family == "glimmer":
+        from strata_control import glimmer_fit
+
+        tokenizer = setup.glimmer_tokenizer_dir(
+            source, pack / "tokenizer", Path(request["executable"]), pack
+        )
+        if not (tokenizer / "vocab.json").is_file():
+            raise RuntimeError("Strata Glimmer tokenizer could not be exported")
+        args = glimmer_fit.launch_plan(
+            source,
+            request.get("vram_gb", 0),
+            setup.ram_gb(),
+            build=model,
+            context=context,
+            parallel=request["parallel"],
+            is_uma=unified,
+            draft_path=paths.get("dflash2"),
+            draft=cfg["drafting"] != "off",
+            mmproj_path=paths.get("vision"),
+            vision=asked not in ("no", "none", "off"),
+            vision_mode=asked if asked in ("cpu", "gpu") else None,
+        )
+        cfg.update(
+            arch="muse-glimmer", tokenizer=str(tokenizer), aliases=[request["name"]]
+        )
+    elif family == "nemochonk":
+        from strata_control import nemochonk_fit
+
+        sys.path.insert(0, str(control / "tools"))
+        import nemochonk_tokenizer
+
+        tokenizer = pack / "tokenizer"
+        if not (tokenizer / "vocab.json").is_file():
+            nemochonk_tokenizer.convert_files(
+                paths["tokenizer"], paths["chat_template"], tokenizer
+            )
+        if not (tokenizer / "vocab.json").is_file():
+            raise RuntimeError("Strata NemoChonk tokenizer could not be prepared")
+        plan = nemochonk_fit.launch_plan(
+            model,
+            [],
+            setup.ram_gb(),
+            backend=cfg["backend"],
+            ctx=context,
+            unified=unified,
+            mac=backend == "metal",
+            vision=asked not in ("no", "none", "off"),
+            vision_path=paths.get("vision"),
+            dmtp5=cfg["drafting"] != "off",
+            dmtp5_path=paths.get("mtp"),
+        )
+        args = ["--model", str(source), *plan["args"]]
+        cfg.update(
+            arch="nemochonk", tokenizer=str(tokenizer), aliases=[request["name"]]
+        )
+    elif family == "dsv41":
+        from strata_control import dsv41_fit
+
+        sys.path.insert(0, str(control / "tools"))
+        import strata_tokenizer
+
+        for index in range(2, 6):
+            shard = paths[f"shard_{index}"]
+            if shard.parent != source.parent or not shard.is_file():
+                raise ValueError(
+                    f"Strata DeepSeek shard {index} must be beside the first shard"
+                )
+        tokenizer = pack / "tokenizer"
+        if not (tokenizer / "vocab.json").is_file():
+            tokenizer.mkdir(parents=True, exist_ok=True)
+            strata_tokenizer.extract_dir(source, tokenizer)
+        if not (tokenizer / "vocab.json").is_file():
+            raise RuntimeError("Strata DeepSeek tokenizer could not be extracted")
+        if not (tokenizer / "chat_template.jinja").is_file():
+            raise RuntimeError("Strata DeepSeek tokenizer has no chat template")
+        args = dsv41_fit.launch_plan(
+            source,
+            request.get("vram_gb", 0),
+            setup.ram_gb(),
+            build=model,
+            context=context,
+            parallel=request["parallel"],
+            is_uma=unified,
+            engram_path=paths.get("engram"),
+            dspark_path=paths.get("mtp"),
+            dspark=cfg["drafting"] != "off",
+            mmproj_path=paths.get("vision"),
+            vision=asked not in ("no", "none", "off"),
+            vision_mode=asked if asked in ("cpu", "gpu") else None,
+        )
+        cfg.update(
+            arch="deepseek41", tokenizer=str(tokenizer), aliases=[request["name"]]
+        )
+    elif family == "ling32":
+        from strata_control import ling32_family
+
+        joined = pack / "Ling-3.2-Air-SQ-96.strata"
+        parts = [source]
+        parts += [Path(paths[key]) for key in sorted(paths) if key.startswith("shard_")]
+        if len(parts) > 1:
+            ling32_family.join_parts(parts, joined)
+        elif source != joined:
+            joined = source
+        tokenizer = setup.ling32_tokenizer_dir(
+            joined, pack / "tokenizer", Path(request["executable"])
+        )
+        if tokenizer is None:
+            raise RuntimeError("Strata Ling-3.2-Air tokenizer could not be exported")
+        args = ["--model", str(joined), "--ctx", str(context)]
+        if "vision" in paths:
+            args += ["--vision", str(paths["vision"])]
+        if cfg["drafting"] != "off" and "mtp" in paths:
+            cfg["ling32_mtp"] = str(paths["mtp"])
+            cfg["ling32_mtp_mode"] = "auto"
+        cfg.update(
+            arch="ling32",
+            tokenizer=str(tokenizer),
+            thinking="off",
+        )
+    elif family in ("hy4", "inkling"):
+        sys.path.insert(0, str(control / "tools"))
+        tokenizer = pack / "tokenizer"
+        if family == "hy4":
+            tokenizer = setup.hy4_tokenizer_dir(
+                source, tokenizer, Path(request["executable"])
+            )
+            if tokenizer is None:
+                raise RuntimeError("Strata Hy4-Flash tokenizer could not be extracted")
+            args = ["--native", str(source), "--engram", str(paths["engram"])]
+            cfg["arch"] = "hy4flash"
+        else:
+            import inkling_tokenizer
+
+            inkling_tokenizer.convert_files(
+                paths["tokenizer"], paths["chat_template"], tokenizer
+            )
+            args = ["--native", str(source)]
+            cfg["arch"] = "inkling2_loop"
+        if "vision" in paths:
+            args += ["--vision", str(paths["vision"])]
+        args += ["--max-context", str(context)]
+        if cfg["drafting"] == "off":
+            args += ["--draft", "off"]
+        cfg["tokenizer"] = str(tokenizer)
+    elif family in setup.OWN_PATH_FAMILIES:
         if not marker.is_file() or not (pack / "tokenizer" / "vocab.json").is_file():
             run_tool(
                 control, "tools/strata_tokenizer.py", "--gguf", source, "--out", pack
@@ -179,13 +764,18 @@ def prepare(setup, control, request):
         ]
     else:
         definition = setup.FAMILIES[family]
+        if model not in setup.MODELS:
+            if "preparation" not in selection:
+                raise ValueError(f"No Strata preparation sizing for {family}/{model}")
+            setup.MODELS[model] = selection["preparation"]
+        cfg["model_name"] = f"{definition['name']}-{model.lower()}"
+        cfg["aliases"] = [request["name"]]
         shards = [source]
         if not definition.get("ready"):
             shards += [
                 paths[f"shard_{i}"]
                 for i in range(2, setup.model_shards(definition, model) + 1)
             ]
-            ple = ple_shard(control, shards)
         if definition.get("ready"):
             pack = source
             args = [
@@ -201,6 +791,7 @@ def prepare(setup, control, request):
                 str(paths["embd"]),
             ]
         else:
+            ple = ple_shard(control, shards)
             native = pack / "model-metal.gguf" if backend == "metal" else source
             if backend == "metal" and not native.is_file():
                 run_tool(
@@ -216,7 +807,6 @@ def prepare(setup, control, request):
                 not marker.is_file()
                 or not (pack / "tokenizer" / "vocab.json").is_file()
             ):
-                os.environ["STRATA_GGUF_PY"] = str(setup.get_llama_cpp() / "gguf-py")
                 run_tool(
                     control,
                     "tools/iq_pack.py",
@@ -250,6 +840,23 @@ def prepare(setup, control, request):
             cfg["env"] = {"STRATA_METAL_STREAM": "1"}
         else:
             args += ["--spec-min-p", "0.5"]
+        amd_gpus = [gpu for gpu in request.get("amd_gpu", []) if gpu.get("available")]
+        expert_modes = {
+            "--mmap-experts",
+            "--resident-experts",
+            "--resident-cpu-experts",
+            "--resident-budget-gib",
+            "--ram-experts-gb",
+            "--ssd-experts",
+            "--shared-expert-arena",
+        }
+        if (
+            backend == "rocm"
+            and amd_gpus
+            and all(gpu.get("integrated", False) for gpu in amd_gpus)
+            and not expert_modes.intersection(extra)
+        ):
+            args += ["--mmap-experts"]
         if backend != "metal":
             parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
             parser.add_argument("--kv", default="int8" if context > 8192 else "fp16")
@@ -266,28 +873,25 @@ def prepare(setup, control, request):
                 else ["--stream-experts"]
             )
             args += ["--vram-reserve-mib", "1024" if context <= 32768 else "2048"]
-        parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-        parser.add_argument("--mtp", default="auto")
-        draft, extra = parser.parse_known_args(extra)
-        if draft.mtp not in ("auto", "off"):
-            args += ["--mtp", draft.mtp]
-        elif backend != "metal" and draft.mtp == "auto":
-            parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-            parser.add_argument("--spec", type=int, default=4)
-            speculation, _ = parser.parse_known_args(extra)
-            if speculation.spec > 0:
-                args += [
-                    "--mtp",
-                    str(
-                        prepare_mtp(
-                            setup,
-                            control,
-                            Path(request["mtp_cache"]),
-                            offline=request["offline"],
-                        )
-                    ),
-                ]
-    if "--chunk" in extra:
+        extra = prepare_drafting(setup, control, request, cfg, args, extra, family)
+    if family in ("glimmer", "nemochonk", "dsv41"):
+        context_flag = "--max-context" if family == "dsv41" else "--ctx"
+        actual_context = int(args[args.index(context_flag) + 1])
+        if actual_context != context:
+            raise ValueError(
+                f"Strata {family} cannot use context {context} on this device; "
+                f"the Control planner requires {actual_context}"
+            )
+        if family in ("glimmer", "dsv41"):
+            actual_parallel = (
+                int(args[args.index("--parallel") + 1]) if "--parallel" in args else 1
+            )
+            if actual_parallel != request["parallel"]:
+                raise ValueError(
+                    f"Strata {family} cannot use {request['parallel']} slots on this device; "
+                    f"the Control planner requires {actual_parallel}"
+                )
+    if "--chunk" in extra and "--prefill" in args:
         index = args.index("--prefill")
         del args[index : index + 2]
     if vision_cfg is not None:
@@ -295,6 +899,8 @@ def prepare(setup, control, request):
         if vision_cfg["gpu"] and "--vram-reserve-mib" not in args + extra:
             args += ["--vram-reserve-mib", "700"]
     cfg.update(args=args, user_args=extra)
+    if family == "inkling" and cfg["drafting"] == "auto":
+        prepare_inkling_drafting(cfg, pack, request["offline"])
     Path(request["config"]).write_text(
         json.dumps(cfg, indent=2) + "\n", encoding="utf-8"
     )

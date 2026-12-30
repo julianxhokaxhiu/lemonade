@@ -1301,6 +1301,16 @@ void RuntimeConfig::validate_backend(const std::string& backend, const std::stri
             throw std::invalid_argument("'flm.runtime' must be 'xrt' or 'hrx'");
         }
     }
+    else if (backend == "strata" && key == "runtime") {
+        if (!value.is_string() || (value != "qwen" && value != "qwen4" &&
+                                   value != "ling32" && value != "hy4" && value != "inkling" &&
+                                   value != "glimmer" && value != "nemochonk" && value != "dsv41")) {
+            throw std::invalid_argument(
+                "'strata.runtime' must be 'qwen', 'ling32', 'hy4', 'inkling', "
+                "'glimmer', 'nemochonk' or 'dsv41' "
+                "('qwen4' is accepted as a legacy alias for 'qwen')");
+        }
+    }
     else if (key == "prefer_system") {
         if (!value.is_boolean()) {
             throw std::invalid_argument("'" + backend + "." + key + "' must be a boolean");

@@ -166,9 +166,11 @@ When `lemond` starts, effective configuration is resolved by deep-merging settin
     "args": "",
     "backend": "auto",
     "cuda_bin": "builtin",
+    "drafting": "auto",
     "metal_bin": "builtin",
     "parallel": 1,
     "rocm_bin": "builtin",
+    "runtime": "qwen",
     "sycl_bin": "builtin"
   },
   "telemetry": {
@@ -354,6 +356,8 @@ Backend-specific settings are nested under their backend name:
 | `runtime` | "xrt" | Managed binary build: "xrt" or "hrx". A different installed build requires an update. |
 
 Changing `flm.runtime` leaves the installed build untouched. Updating `flm:npu` downloads and verifies the selected build before replacing the old one. Loading a FastFlowLM model does the same when the installed build is missing or does not match, unless `flm.prefer_system` is `true` and `flm` is on `PATH`. In that case, Lemonade loads the PATH binary and ignores `flm.runtime`. If the update fails, the old build stays on disk but is not used to load a model with the new selection. You can switch back to the installed build without downloading it again.
+
+**strata** — Set `strata.runtime` to `qwen` (the default), `ling32`, `hy4`, `inkling`, `glimmer`, `nemochonk`, or `dsv41` to select the corresponding engine and model family. Updating the backend installs the selected engine. The new family catalog entries support text; NemoChonk's managed Metal engine requires macOS 26 or later and typically 64 GB of memory for Compact or 96 GB for Ultra. DeepSeek's catalog includes its approximately 111 GB Engram companion. Its planner may require a larger context or fewer parallel slots on smaller GPUs.
 
 **ryzenai** — RyzenAI NPU inference:
 

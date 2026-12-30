@@ -673,10 +673,46 @@
     "rocm-stable": "v0.4.8"
   },
   "strata": {
-    "cuda": "v0.2.13",
-    "rocm": "v0.2.13",
-    "sycl": "v0.2.13",
-    "metal": "v0.2.13"
+    "cuda": "v0.2.47",
+    "rocm": "v0.2.47",
+    "sycl": "v0.2.47",
+    "metal": "v0.2.47",
+    "hy4": {
+      "cuda": "v0.2.47",
+      "rocm": "v0.2.47",
+      "sycl": "v0.2.47",
+      "metal": "v0.2.47"
+    },
+    "inkling": {
+      "cuda": "v0.2.47",
+      "rocm": "v0.2.47",
+      "sycl": "v0.2.47",
+      "metal": "v0.2.47"
+    },
+    "ling32": {
+      "cuda": "v0.2.47",
+      "rocm": "v0.2.47",
+      "sycl": "v0.2.47",
+      "metal": "v0.2.47"
+    },
+    "glimmer": {
+      "cuda": "v0.2.47",
+      "rocm": "v0.2.47",
+      "sycl": "v0.2.47",
+      "metal": "v0.2.47"
+    },
+    "nemochonk": {
+      "cuda": "v0.2.47",
+      "rocm": "v0.2.47",
+      "sycl": "v0.2.47",
+      "metal": "v0.2.47"
+    },
+    "dsv41": {
+      "cuda": "v0.2.47",
+      "rocm": "v0.2.47",
+      "sycl": "v0.2.47",
+      "metal": "v0.2.47"
+    }
   },
   "kokoro": {
     "cpu": "b21",

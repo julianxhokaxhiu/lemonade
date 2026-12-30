@@ -9,30 +9,30 @@ the generator instead. Prose outside the markers is preserved. -->
 <!-- BEGIN GENERATED: backends-overview -->
 | Recipe | Name | Selectable backend | Uses ctx_size | Backends |
 |--------|------|--------------------|---------------|----------|
-| `acestep` | ACE-Step | yes | no | cuda, rocm, vulkan |
-| `ds4` | DwarfStar4 | no | yes | rocm |
-| `flm` | FastFlowLM NPU | no | yes | npu |
-| `gufo` | Gufo | no | yes | rocm |
-| `halogen` | Halogen | no | yes | rocm |
-| `hipfire` | Hipfire | no | yes | rocm |
-| `keyhole` | Keyhole | no | yes | vulkan |
-| `kokoro` | Kokoro | no | no | cpu, metal |
 | `llamacpp` | Llama.cpp GPU | yes | yes | cpu, cuda, halobox, metal, nathanw, rocm, system, vulkan |
 | `llamacpp-hrx` | HRX GPU | no | yes | hrx |
+| `keyhole` | Keyhole | no | yes | vulkan |
 | `loom` | Loom | yes | no | hrx, system |
-| `moonshine` | Moonshine | no | no | cpu |
-| `onnxruntime` | ONNX Runtime | no | no | cpu |
-| `openmoss` | OpenMOSS TTS | yes | no | cuda, vulkan |
-| `rocmfpx` | ROCm FPX | no | yes | rocm |
-| `ryzenai-llm` | Ryzen AI LLM | no | yes | npu |
-| `sd-cpp` | StableDiffusion.cpp | yes | no | cpu, cuda, metal, rocm, vulkan |
-| `sglang` | SGLang ROCm | yes | yes | rocm |
 | `strata` | Strata | yes | yes | cuda, metal, rocm, sycl |
-| `thenoise` | TheNoise | yes | no | cuda, rocm |
-| `thinksound` | ThinkSound | yes | no | cuda, rocm, vulkan |
-| `trellis` | TRELLIS.2 | yes | no | cuda, cuda12, rocm, vulkan |
-| `vllm` | vLLM ROCm | yes | yes | rocm |
 | `whispercpp` | Whisper.cpp | yes | no | cpu, metal, npu, rocm, vulkan |
+| `moonshine` | Moonshine | no | no | cpu |
+| `kokoro` | Kokoro | no | no | cpu, metal |
+| `sd-cpp` | StableDiffusion.cpp | yes | no | cpu, cuda, metal, rocm, vulkan |
+| `flm` | FastFlowLM NPU | no | yes | npu |
+| `hipfire` | Hipfire | no | yes | rocm |
+| `ryzenai-llm` | Ryzen AI LLM | no | yes | npu |
+| `vllm` | vLLM ROCm | yes | yes | rocm |
+| `thenoise` | TheNoise | yes | no | cuda, rocm |
+| `ds4` | DwarfStar4 | no | yes | rocm |
+| `rocmfpx` | ROCm FPX | no | yes | rocm |
+| `halogen` | Halogen | no | yes | rocm |
+| `gufo` | Gufo | no | yes | rocm |
+| `thinksound` | ThinkSound | yes | no | cuda, rocm, vulkan |
+| `acestep` | ACE-Step | yes | no | cuda, rocm, vulkan |
+| `onnxruntime` | ONNX Runtime | no | no | cpu |
+| `trellis` | TRELLIS.2 | yes | no | cuda, cuda12, rocm, vulkan |
+| `openmoss` | OpenMOSS TTS | yes | no | cuda, vulkan |
+| `sglang` | SGLang ROCm | yes | yes | rocm |
 <!-- END GENERATED: backends-overview -->
 
 ## Support matrix
@@ -42,18 +42,6 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 <!-- BEGIN GENERATED: backends-matrix -->
 | Recipe | Backend | Tier | Format | OS | Device families |
 |--------|---------|------|--------|----|-----------------|
-| `acestep` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `acestep` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `acestep` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `ds4` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `flm` | npu | core | native | linux, windows | amd_npu (XDNA2) |
-| `gufo` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `gufo` | rocm | guest | native | windows | amd_gpu (gfx1151) |
-| `halogen` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `hipfire` | rocm | experimental | native | linux | amd_gpu (gfx1010, gfx1011, gfx1012, gfx101X, gfx1030, gfx1031, gfx1032, gfx103X, gfx1100, gfx1101, gfx1102, gfx1103, gfx110X, gfx1150, gfx1151, gfx1152, gfx1200, gfx1201, gfx120X, gfx906, gfx908, gfx940, gfx941, gfx942) |
-| `keyhole` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64) |
-| `kokoro` | metal | core | native | macos | metal |
-| `kokoro` | cpu | core | native | linux, windows | cpu (x86_64) |
 | `llamacpp` | system | core | native | linux | cpu (arm64, x86_64) |
 | `llamacpp` | metal | core | native | macos | metal |
 | `llamacpp` | cuda | core | native | linux, windows | nvidia_gpu (sm_100, sm_120, sm_121, sm_75, sm_80, sm_86, sm_89, sm_90) |
@@ -63,44 +51,56 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `llamacpp` | nathanw | guest | container | linux | amd_gpu (gfx1151) |
 | `llamacpp` | halobox | guest | container | linux | amd_gpu (gfx1151) |
 | `llamacpp-hrx` | hrx | experimental | native | linux | amd_gpu (gfx1100, gfx1150, gfx1151) |
+| `keyhole` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64) |
 | `loom` | system | experimental | native | linux, macos | amd_gpu |
 | `loom` | hrx | experimental | native | linux, macos, windows | amd_gpu |
-| `moonshine` | cpu | core | python | windows | cpu (x86_64) |
-| `moonshine` | cpu | core | python | linux | cpu (arm64, x86_64) |
-| `moonshine` | cpu | core | python | macos | cpu (arm64) |
-| `onnxruntime` | cpu | experimental | native | windows | cpu (x86_64) |
-| `onnxruntime` | cpu | experimental | native | linux | cpu (arm64, x86_64) |
-| `onnxruntime` | cpu | experimental | native | macos | cpu (arm64) |
-| `openmoss` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `openmoss` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `rocmfpx` | rocm | guest | container | linux | amd_gpu (gfx1151) |
-| `ryzenai-llm` | npu | core | native | windows | amd_npu (XDNA2) |
-| `sd-cpp` | metal | core | native | macos | metal |
-| `sd-cpp` | cuda | core | native | linux, windows | nvidia_gpu (sm_100, sm_120, sm_121, sm_75, sm_80, sm_86, sm_89, sm_90) |
-| `sd-cpp` | vulkan | core | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `sd-cpp` | rocm | core | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `sd-cpp` | cpu | core | native | linux, windows | cpu (x86_64) |
-| `sglang` | rocm | experimental | python | linux | amd_gpu (gfx1151) |
-| `strata` | cuda | experimental | python | linux, windows | nvidia_gpu (sm_120, sm_75, sm_86, sm_89) |
-| `strata` | rocm | experimental | python | linux, windows | amd_gpu (gfx1030, gfx1031, gfx1100, gfx1101, gfx1102, gfx1151, gfx1200, gfx1201) |
+| `strata` | cuda | experimental | python | linux, windows | nvidia_gpu (sm_120, sm_60, sm_61, sm_70, sm_75, sm_86, sm_89) |
+| `strata` | rocm | experimental | python | linux, windows | amd_gpu (gfx1030, gfx1031, gfx1032, gfx1100, gfx1101, gfx1102, gfx1103, gfx1150, gfx1151, gfx1200, gfx1201) |
 | `strata` | sycl | experimental | python | linux | intel_gpu (arc) |
 | `strata` | cuda | experimental | python | linux | nvidia_gpu (sm_121) |
 | `strata` | metal | experimental | python | macos | metal |
-| `thenoise` | rocm | core | python | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `thenoise` | cuda | experimental | python | linux, windows | nvidia_gpu |
-| `thinksound` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `thinksound` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `thinksound` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `trellis` | cuda12 | experimental | native | linux, windows | nvidia_gpu (sm_60, sm_61, sm_62, sm_70, sm_72) |
-| `trellis` | cuda | experimental | native | linux, windows | nvidia_gpu |
-| `trellis` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
-| `trellis` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
-| `vllm` | rocm | experimental | python | linux | amd_gpu (gfx110X, gfx1150, gfx1151, gfx120X, gfx942, gfx950) |
 | `whispercpp` | npu | core | native | windows | amd_npu (XDNA2) |
 | `whispercpp` | metal | core | native | macos | metal |
 | `whispercpp` | vulkan | core | native | linux, windows | amd_gpu; cpu (x86_64) |
 | `whispercpp` | rocm | core | native | linux, windows | amd_gpu (gfx110X, gfx1150, gfx1151, gfx120X) |
 | `whispercpp` | cpu | core | native | linux, windows | cpu (x86_64) |
+| `moonshine` | cpu | core | python | windows | cpu (x86_64) |
+| `moonshine` | cpu | core | python | linux | cpu (arm64, x86_64) |
+| `moonshine` | cpu | core | python | macos | cpu (arm64) |
+| `kokoro` | metal | core | native | macos | metal |
+| `kokoro` | cpu | core | native | linux, windows | cpu (x86_64) |
+| `sd-cpp` | metal | core | native | macos | metal |
+| `sd-cpp` | cuda | core | native | linux, windows | nvidia_gpu (sm_100, sm_120, sm_121, sm_75, sm_80, sm_86, sm_89, sm_90) |
+| `sd-cpp` | vulkan | core | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `sd-cpp` | rocm | core | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `sd-cpp` | cpu | core | native | linux, windows | cpu (x86_64) |
+| `flm` | npu | core | native | linux, windows | amd_npu (XDNA2) |
+| `hipfire` | rocm | experimental | native | linux | amd_gpu (gfx1010, gfx1011, gfx1012, gfx101X, gfx1030, gfx1031, gfx1032, gfx103X, gfx1100, gfx1101, gfx1102, gfx1103, gfx110X, gfx1150, gfx1151, gfx1152, gfx1200, gfx1201, gfx120X, gfx906, gfx908, gfx940, gfx941, gfx942) |
+| `ryzenai-llm` | npu | core | native | windows | amd_npu (XDNA2) |
+| `vllm` | rocm | experimental | python | linux | amd_gpu (gfx110X, gfx1150, gfx1151, gfx120X, gfx942, gfx950) |
+| `thenoise` | rocm | core | python | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `thenoise` | cuda | experimental | python | linux, windows | nvidia_gpu |
+| `ds4` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `rocmfpx` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `halogen` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `gufo` | rocm | guest | container | linux | amd_gpu (gfx1151) |
+| `gufo` | rocm | guest | native | windows | amd_gpu (gfx1151) |
+| `thinksound` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `thinksound` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `thinksound` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `acestep` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `acestep` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `acestep` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `onnxruntime` | cpu | experimental | native | windows | cpu (x86_64) |
+| `onnxruntime` | cpu | experimental | native | linux | cpu (arm64, x86_64) |
+| `onnxruntime` | cpu | experimental | native | macos | cpu (arm64) |
+| `trellis` | cuda12 | experimental | native | linux, windows | nvidia_gpu (sm_60, sm_61, sm_62, sm_70, sm_72) |
+| `trellis` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `trellis` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `trellis` | rocm | experimental | native | linux, windows | amd_gpu (gfx103X, gfx110X, gfx1150, gfx1151, gfx1152, gfx120X) |
+| `openmoss` | cuda | experimental | native | linux, windows | nvidia_gpu |
+| `openmoss` | vulkan | experimental | native | linux, windows | amd_gpu; cpu (x86_64); nvidia_gpu |
+| `sglang` | rocm | experimental | python | linux | amd_gpu (gfx1151) |
 <!-- END GENERATED: backends-matrix -->
 
 > **Note:** The `llamacpp` `rocm` row lists `linux, windows` for the family as a
@@ -113,49 +113,6 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 ## Recipe options
 
 <!-- BEGIN GENERATED: backend-options -->
-#### `acestep` — ACE-Step
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `acestep_device` | `--acestep-device` | DEVICES | "" | GPU to use: ROCm0, CUDA1, ... or a GPU's uuid or pci_bus_id from system-info; auto selects automatically |
-| `acestep_backend` | `--acestep` | BACKEND | "" | ACE-Step backend to use |
-
-#### `ds4` — DwarfStar4
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `ds4_args` | `--ds4-args` | ARGS | "" | Custom arguments to pass to ds4-server |
-
-#### `flm` — FastFlowLM NPU
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `flm_args` | `--flm-args` | ARGS | "" | Safe flm serve tuning args: --pmode, --prefill-chunk-len, --img-pre-resize, --socket, --q-len, --preemption |
-
-#### `gufo` — Gufo
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `gufo_args` | `--gufo-args` | ARGS | "" | Custom arguments to pass to gufo serve |
-| `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, each with the full context size (1-8; 0 = backend default, usually one); reload required |
-
-#### `hipfire` — Hipfire
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `hipfire_args` | `--hipfire-args` | ARGS | "" | Additional Hipfire serve arguments; model, context and serving lifecycle are managed by Lemonade |
-
-#### `keyhole` — Keyhole
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `keyhole_args` | `--keyhole-args` | ARGS | "" | Keyhole engine serve tuning arguments |
-
 #### `llamacpp` — Llama.cpp GPU
 
 | Option | CLI flag | Type | Default | Description |
@@ -173,6 +130,13 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
 | `hrx_args` | `--hrx-args` | ARGS | "" | Custom arguments to pass to the HRX llama-server |
 
+#### `keyhole` — Keyhole
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `keyhole_args` | `--keyhole-args` | ARGS | "" | Keyhole engine serve tuning arguments |
+
 #### `loom` — Loom
 
 | Option | CLI flag | Type | Default | Description |
@@ -181,33 +145,28 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `loom_args` | `--loom-args` | ARGS | "" | Custom arguments to pass to loom-serve |
 | `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, on an elastic KV pool (1-8; 0 = the card's setting); reload required |
 
+#### `strata` — Strata
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `strata_backend` | `--strata` | BACKEND | "" | Strata backend to use |
+| `strata_parallel` | `--strata-parallel` | SIZE | 1 | Concurrent slots: Qwen 1-8, Hy4-Flash 1, Inkling 1-64 |
+| `strata_drafting` | `--strata-drafting` | MODE | auto | Drafting mode: auto, mtp, dflash2, off; shape engines use their built-in drafter |
+| `strata_args` | `--strata-args` | ARGS | "" | Additional Strata engine arguments; model, context and serving mode are managed by Lemonade |
+
+#### `whispercpp` — Whisper.cpp
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `whispercpp_backend` | `--whispercpp` | BACKEND | "" | WhisperCpp backend to use |
+| `whispercpp_args` | `--whispercpp-args` | ARGS | "" | Custom arguments to pass to whisper-server |
+
 #### `moonshine` — Moonshine
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `moonshine_args` | `--moonshine-args` | ARGS | "" | Custom arguments to pass to moonshine-server |
-
-#### `onnxruntime` — ONNX Runtime
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `onnxruntime_args` | `--onnxruntime-args` | ARGS | "" | Custom arguments to pass to ort-server |
-
-#### `openmoss` — OpenMOSS TTS
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `openmoss_device` | `--openmoss-device` | DEVICES | "" | GPU to use: CUDA0, CUDA1, ... or a GPU's uuid from system-info; auto selects automatically |
-| `openmoss_backend` | `--openmoss` | BACKEND | "" | OpenMOSS TTS backend to use |
-| `pcm_sample_rate` | — | SIZE | 0 | Sample rate of the PCM this model emits, reported as X-MOSS-Sample-Rate (0 omits the header) |
-| `pcm_channels` | — | SIZE | 0 | Channel count of the PCM this model emits, reported as X-MOSS-Channels (0 omits the header) |
-
-#### `rocmfpx` — ROCm FPX
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `rocmfpx_args` | `--rocmfpx-args` | ARGS | "" | Custom arguments to pass to the ROCm FPX llama-server |
 
 #### `sd-cpp` — StableDiffusion.cpp
 
@@ -226,23 +185,27 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `fps` | — | SIZE | 16 | Video frames per second |
 | `soft_pixel_cap` | — | SIZE | 0 | Largest output area, in pixels, that images/edits infers from the first reference image when size is omitted (0 = server default) |
 
-#### `sglang` — SGLang ROCm
+#### `flm` — FastFlowLM NPU
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `sglang_backend` | `--sglang` | BACKEND | "" | SGLang backend to use |
-| `sglang_args` | `--sglang-args` | ARGS | "" | Custom arguments to pass to sglang.launch_server |
-| `sglang_device` | `--sglang-device` | DEVICES | "" | GPU to use: ROCm0, ... or a GPU's uuid or pci_bus_id from system-info; empty selects automatically |
+| `flm_args` | `--flm-args` | ARGS | "" | Safe flm serve tuning args: --pmode, --prefill-chunk-len, --img-pre-resize, --socket, --q-len, --preemption |
 
-#### `strata` — Strata
+#### `hipfire` — Hipfire
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `strata_backend` | `--strata` | BACKEND | "" | Strata backend to use |
-| `strata_parallel` | `--strata-parallel` | SIZE | 1 | Concurrent Strata slots (1-8); each slot allocates its own context |
-| `strata_args` | `--strata-args` | ARGS | "" | Additional Strata engine arguments; model, context and serving mode are managed by Lemonade |
+| `hipfire_args` | `--hipfire-args` | ARGS | "" | Additional Hipfire serve arguments; model, context and serving lifecycle are managed by Lemonade |
+
+#### `vllm` — vLLM ROCm
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `vllm_backend` | `--vllm` | BACKEND | "" | vLLM backend to use |
+| `vllm_args` | `--vllm-args` | ARGS | "" | Custom arguments to pass to vllm-server |
 
 #### `thenoise` — TheNoise
 
@@ -269,12 +232,47 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `optimizations` | — | ARGS | "" | Comma-separated lossy accelerations to permit, e.g. "int8_attention,kv_cache"; "none" computes everything exactly; empty uses the model defaults |
 | `soft_pixel_cap` | — | SIZE | 0 | Largest output area, in pixels, that images/edits infers from the first reference image when size is omitted (0 = server default) |
 
+#### `ds4` — DwarfStar4
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `ds4_args` | `--ds4-args` | ARGS | "" | Custom arguments to pass to ds4-server |
+
+#### `rocmfpx` — ROCm FPX
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `rocmfpx_args` | `--rocmfpx-args` | ARGS | "" | Custom arguments to pass to the ROCm FPX llama-server |
+
+#### `gufo` — Gufo
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
+| `gufo_args` | `--gufo-args` | ARGS | "" | Custom arguments to pass to gufo serve |
+| `parallel_requests` | `--parallel-requests` | SIZE | 0 | Chat requests that run at the same time in total, each with the full context size (1-8; 0 = backend default, usually one); reload required |
+
 #### `thinksound` — ThinkSound
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `thinksound_device` | `--thinksound-device` | DEVICES | "" | GPU to use: ROCm0, CUDA1, ... or a GPU's uuid or pci_bus_id from system-info; auto selects automatically |
 | `thinksound_backend` | `--thinksound` | BACKEND | "" | ThinkSound backend to use |
+
+#### `acestep` — ACE-Step
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `acestep_device` | `--acestep-device` | DEVICES | "" | GPU to use: ROCm0, CUDA1, ... or a GPU's uuid or pci_bus_id from system-info; auto selects automatically |
+| `acestep_backend` | `--acestep` | BACKEND | "" | ACE-Step backend to use |
+
+#### `onnxruntime` — ONNX Runtime
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `onnxruntime_args` | `--onnxruntime-args` | ARGS | "" | Custom arguments to pass to ort-server |
 
 #### `trellis` — TRELLIS.2
 
@@ -284,20 +282,23 @@ Each backend has a tier and a format; see [Backend Tiers and Formats](../api/lem
 | `trellis_backend` | `--trellis` | BACKEND | "" | Trellis backend to use |
 | `trellis_args` | `--trellis-args` | ARGS | "" | Custom arguments to pass to trellis-server |
 
-#### `vllm` — vLLM ROCm
+#### `openmoss` — OpenMOSS TTS
+
+| Option | CLI flag | Type | Default | Description |
+|--------|----------|------|---------|-------------|
+| `openmoss_device` | `--openmoss-device` | DEVICES | "" | GPU to use: CUDA0, CUDA1, ... or a GPU's uuid from system-info; auto selects automatically |
+| `openmoss_backend` | `--openmoss` | BACKEND | "" | OpenMOSS TTS backend to use |
+| `pcm_sample_rate` | — | SIZE | 0 | Sample rate of the PCM this model emits, reported as X-MOSS-Sample-Rate (0 omits the header) |
+| `pcm_channels` | — | SIZE | 0 | Channel count of the PCM this model emits, reported as X-MOSS-Channels (0 omits the header) |
+
+#### `sglang` — SGLang ROCm
 
 | Option | CLI flag | Type | Default | Description |
 |--------|----------|------|---------|-------------|
 | `ctx_size` | `--ctx-size` | SIZE | -1 | Context size for the model |
-| `vllm_backend` | `--vllm` | BACKEND | "" | vLLM backend to use |
-| `vllm_args` | `--vllm-args` | ARGS | "" | Custom arguments to pass to vllm-server |
-
-#### `whispercpp` — Whisper.cpp
-
-| Option | CLI flag | Type | Default | Description |
-|--------|----------|------|---------|-------------|
-| `whispercpp_backend` | `--whispercpp` | BACKEND | "" | WhisperCpp backend to use |
-| `whispercpp_args` | `--whispercpp-args` | ARGS | "" | Custom arguments to pass to whisper-server |
+| `sglang_backend` | `--sglang` | BACKEND | "" | SGLang backend to use |
+| `sglang_args` | `--sglang-args` | ARGS | "" | Custom arguments to pass to sglang.launch_server |
+| `sglang_device` | `--sglang-device` | DEVICES | "" | GPU to use: ROCm0, ... or a GPU's uuid or pci_bus_id from system-info; empty selects automatically |
 <!-- END GENERATED: backend-options -->
 
 ### Windows ROCm device selection
@@ -349,7 +350,43 @@ Lemonade launches `llama-server` with `--parallel 1`, or with `--parallel N --no
 
 ### Strata (`strata`)
 
-Experimental; maintained by Julian Xhokaxhiu. Runs supported Qwen models using shared weights and Strata's bundled Python preparation tools/server. Engine and Control follow `backend_versions.json`; models are registered in `server_models.json`. Flash MTP (~5.2 GB on first load, `--mtp off` to disable), KV streaming and slot telemetry use upstream support. Memory filtering uses model-compatible devices, with system RAM for integrated AMD GPUs and Apple Silicon and the device memory pool otherwise.
+Experimental; maintained by Julian Xhokaxhiu. Runs supported Qwen, Qwen4, Ling-3.2-Air, Hy4-Flash and Inkling 2 Mini models using shared weights and Strata's bundled Python preparation tools/server. Engine and Control follow `backend_versions.json`; models are registered in `server_models.json`. Strata 0.2.34 supplies Control 0.1.84 and engines 0.1.84. Qwen4 tiers run on the `strata` executable in the Qwen4 geometry package on every supported backend, including AMD; the former standalone `strata-q4-lite` executable is no longer packaged. The registered Compact and Balanced tiers remain the v2 files; upgrading the engine does not replace downloaded models with v3. Both formats are registered for CUDA, ROCm and SYCL. The Strata GGUF recipes are text-only; the existing Qwen4 GGUF recipe on llama.cpp remains unchanged. The update feed identifies the original release of each engine package. Strata enables faster paths by default on selected GPUs, which can slightly change generated wording.
+
+Lemonade also exposes experimental Qwen4 GGUF builds not offered by Strata Control: UD-IQ2_M, UD-IQ2_S, UD-IQ3_S, UD-IQ4_NL, UD-Q2_K_XL, UD-Q3_K_XL, UD-Q4_K_S, UD-Q5_K_M, UD-Q5_K_S, UD-Q6_K and Q8_0. UD-Q4_K_M is now supported by Control. UD-IQ2_M, UD-IQ2_S, UD-IQ3_S and UD-Q2_K_XL are restricted to CUDA and ROCm because their expert formats are absent from the released SYCL kernels. The remaining builds are also registered for SYCL. These registrations are based on the pinned GGUF tensor formats and engine kernels; they have not all been validated with live inference. Control identifies the experimental builds internally as its Q4_K_XL GGUF family to retain MTP, but preparation reads the selected build's own weights and uses a separate pack cache.
+
+UD-IQ1_M, UD-IQ1_S, UD-IQ2_XS and UD-IQ2_XXS are excluded because the released engine lacks required expert kernels.
+
+Deleting a Strata model removes its identifiable prepared packs, including per-pack MTP files. Packs shared with another downloaded model and shared draft assets still needed by other packs are retained. Lemonade records ownership for newly prepared packs and shared drafts and can identify older packs while their original source fingerprint is available; unidentified older caches and external source files are preserved.
+
+The Strata backend's Runtime dropdown sets the server-side `strata.runtime` configuration to `qwen` (default), `ling32`, `hy4`, or `inkling`, independently of `flm.runtime`. The Qwen runtime includes Qwen3.6 and Qwen4; `qwen4` is accepted as a legacy alias for `qwen`. Configurations using the retired `qwen4-lite` value must change it to `qwen`. Qwen4 needs a separate `q4_lite` geometry build of the `strata` executable: Lemonade installs it automatically when needed, without changing downloaded model files or prepared packs. A configured custom engine with `q4_lite` geometry is reused; other Qwen models require a Flash-Next engine, either configured or already installed. Linux Radeon 890M/880M has no upstream prebuilt and requires a custom Qwen4 engine. Model listings show the selected runtime's families, and loading another family fails explicitly. Changing runtime unloads loaded Strata models and refreshes the model list; a managed engine for a different runtime is marked **Update required** and must be replaced using **Update** or `lemonade backends install strata:<backend>`. External executable overrides remain user-managed.
+
+For Qwen, Lemonade sets `STRATA_NO_AUTO_CONVERSATION_CACHE=1` and `STRATA_PLE_AUTO_RAM=0` only in the Strata server subprocess. This disables Control's pre-load cache-budget increase and prevents automatic PLE-table locking before the expert arena and GPU cache are allocated. The engine still sizes the conversation cache after loading. Explicit `--conversation-cache-mib N` and `--ple-io ram` values in `--strata-args` remain unchanged. Hy4-Flash and Inkling are unaffected. This is not a total-memory limit or a guarantee against host memory pressure.
+
+For Qwen families using the expert-pack path on ROCm hosts with only available integrated AMD GPUs, Lemonade defaults to `--mmap-experts`: experts are read from the existing model files rather than held in a permanent host arena alongside the shared-memory GPU cache. File-backed pages remain reclaimable, but prefill or cache misses may require disk reads. Explicit expert-storage options in `--strata-args`, discrete or hybrid AMD GPU hosts, and Qwen3.6's separate native path are unchanged.
+
+Expert-pack configurations retain Strata's internal model name for model-specific policies and register Lemonade's public model name as an alias, so forwarded requests pass Strata's model-name validation.
+
+Strata 0.2.34 adds the Windows `gfx1150` (Radeon 890M/880M) package, used by Qwen and Qwen4. Inkling retains its existing `gfx1150` routing; Hy4 and Ling32 do not have a new `gfx1150` prebuilt, and Qwen and Qwen4 have no `gfx1103` prebuilt. Lemonade excludes incompatible prebuilt choices unless a custom engine path is configured.
+
+The `qwen` runtime includes the registered `qwen`, `qwen4`, `qwen36`, `ornith`, `unsloth`, `coder`, `gyro`, `swift`, and `nvfp4` preparation families. Hy4 and Inkling remain separate runtimes. Device and memory filtering still apply; NVFP4 models require CUDA.
+
+Qwen3.6-35B-A3B includes all 19 Unsloth MTP GGUF variants whose tensor formats the pinned Strata engine accepts: `Q8_0`, all seven `UD-IQ*` variants, and the `UD-Q2_K` through `UD-Q6_K` variants. `BF16`, `MXFP4_MOE`, and `UD-Q8_K_XL` are excluded because their routed experts or dense matrices use unsupported formats. Ornith-1.5-35B-A3B uses the same native `qwen35moe` path and includes `Q4_K_M`, `Q5_K_M`, `Q6_K`, and `Q8_0`. Both families require CUDA or ROCm.
+
+Flash-Next retains its existing ISTA-DASLab, Coder, Unsloth, Swift, Gyro, and ready-made NVFP4 entries. Additional compatible files include Swift `Q2_0` and `IQ3_S_G8` on CUDA, ROCm, and SYCL, and Gyro-L on CUDA and ROCm. Gyro-L is excluded on SYCL because its TQP expert formats have no GPU kernels, and on Metal because the pinned repacking tool cannot read those formats. Unsloth `UD-IQ1_S` is excluded because one layer's gate and up experts differ in type; BF16 experts and the NVFP4-QAD conversion path are not included. The catalog supplies preparation sizing for variants absent from upstream's menu without changing the installed Strata files.
+
+The supported Qwen entries are marked `suggested: true` so they appear in the model browser before download; `suggested: false` hides undownloaded models there. This does not select or load a model automatically, and hardware and memory filtering still apply. Download sizes come from pinned Hugging Face files; memory values are estimates, not measured inference limits. New native-path entries reserve approximately 12 GB beyond their file size for the OS and runtime. Tensor-header compatibility has been checked, but the additional variants have not all been exercised through inference.
+
+For a custom Strata Qwen engine, set `strata.runtime=qwen`, `strata.backend=rocm`, and `strata.rocm_bin=/opt/strata-engine/strata`. Model loading uses this executable without installing or updating Strata. Prepare the matching upstream Python Control bundle separately in `<lemonade-home>/bin/strata/rocm/control/`, with a valid `version.txt` in `<lemonade-home>/bin/strata/rocm/`. Missing Control files remain an error. Other backends retain normal downloads; explicit Strata backend installation commands are unchanged.
+
+Executable lookup prefers the install-root native engine over nested same-named files. Strata Control includes a `control/bin/strata` CLI wrapper, which must not be selected as the Qwen inference engine.
+
+The backend registry resolves the install spec at lookup time so installation and executable discovery follow the currently selected runtime, including changes made after server startup.
+
+`--strata-drafting auto|mtp|dflash2|off` selects Qwen drafting using upstream compatibility rules. DFlash2 preparation uses the pinned release's verified packs and vocabulary; Flash MTP downloads about 5.2 GB on first load when selected, using the GGUF draft layer directly on Metal and a runtime pack elsewhere. `--strata-args "--mtp off"` remains supported. Hy4-Flash and Inkling use their built-in DFly2 and DFlash 2 drafters, respectively (`auto` or `off`), and their catalog entries include the vision companion. Inkling's DFlash 2 checkpoint is passed to the engine through its supported `STRATA_INK_DFLASH2` override. Qwen supports 1-8 concurrent slots, Hy4-Flash one, and Inkling 1-64. Unsupported drafting/parallelism combinations fail explicitly. Offline loads require the selected engine and drafter to be prepared already.
+
+KV streaming and slot telemetry use upstream support. Memory filtering uses model-compatible devices, with system RAM for integrated AMD GPUs and Apple Silicon and the device memory pool otherwise. The new hybrid models' minimum resident sizes are admission floors, not guarantees that every context/parallelism/vision combination fits the GPU.
+
+For Hy4-Flash and Inkling, `--strata-drafting off` passes an explicit `--draft off` to the engine; `auto` retains upstream drafter selection. Inkling measures drafting speed with two short runs on first load, which can add about three minutes. The decision is cached with the prepared model and remeasured when upstream detects a different placement. When the engine reports speculative activity, chat responses include `timings.draft_n` (drafts offered) and `timings.draft_n_accepted` (drafts accepted). The Strata benchmark records these as `drafts_offered` and `drafts_accepted` per request in `results.json`. Positive offered counts confirm activity, while accepted/offered measures acceptance, not speedup. Missing counters mean activity was not reported; zero counts can occur when a request does not use speculation. Lemonade's `/stats` endpoint does not currently expose these counters.
 
 To upgrade Strata, bump its release pins. Exact asset names and hashes come from that release's checksum and Control install manifests, cached in memory without GitHub API lookups. A complete pinned install can be reused on metadata fetch failure unless installation is forced.
 
